@@ -31,7 +31,6 @@
   },
   "editorPaddingX": 0,
   "quietStartup": true,
-  "enableInstallTelemetry": false,
   "defaultProjectTrust": "always",
   "warnings": {
     "anthropicExtraUsage": true

@@ -42,7 +42,7 @@ herdr_plugins:
 
 # Bun packages to install globally
 bun_tools:
-  - "@earendil-works/pi-coding-agent"
+  - "@earendil-works/pi-coding-agent@latest"
   - "@openai/codex@latest"
   - "@let-it-cook/cli"
   - happy-coder
