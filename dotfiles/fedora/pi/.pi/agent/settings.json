@@ -1,7 +1,7 @@
 {
-  "lastChangelogVersion": "1.5.2",
-  "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.1-sol",
+  "lastChangelogVersion": "1.7.0",
+  "defaultProvider": "synthetic/hf",
+  "defaultModel": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
   "enabledModels": [
     "opencode-go/deepseek-v4.1-flash",
     "opencode-go/glm-5.3",
@@ -9,13 +9,13 @@
     "opencode-go/kimi-k3.1-pro",
     "opencode-go/mimo-v2.6-flash",
     "opencode-go/mimo-v2.6-pro",
-    "openai-codex/gpt-6.1-sol",
-    "openai-codex/gpt-6-astra",
+    "openai-codex/gpt-6.2-sol",
+    "openai-codex/gpt-6.2-astra",
     "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "synthetic/hf:zai-org/GLM-5.3",
     "synthetic/hf:zai-org/GLM-5.3-Flash",
     "synthetic/hf:moonshotai/Kimi-K3.1-Pro",
-    "zai/glm-5.3",
+    "zai/glm-5.4",
     "zai/glm-5.3-flash",
     "virtual-models/deepseek-flash-fallback",
     "virtual-models/glm-flash-fallback"
