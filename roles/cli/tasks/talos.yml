@@ -1,5 +1,19 @@
 ---
 # Talos Linux CLI tools
+# /usr/local/sbin holds hand-copied binaries from an earlier install. Remove
+# them so one copy of each tool stays on PATH. The homelab mise.toml pins both
+# tools; mise puts its installs ahead of /usr/local/bin in Fish.
+- name: Remove hand-copied Talos tools from /usr/local/sbin
+  become: true
+  ansible.builtin.file:
+    path: "/usr/local/sbin/{{ item }}"
+    state: absent
+  loop:
+    - talosctl
+    - talhelper
+  tags:
+    - talos
+
 - name: Download talosctl
   ansible.builtin.get_url:
     url: "https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64"

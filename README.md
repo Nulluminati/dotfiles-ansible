@@ -70,6 +70,17 @@ Individual roles can be run with tags: `./bin/setup -t "fonts,cli"`. Run `./bin/
 ansible-playbook bootstrap.yml --extra-vars @secrets.yml -i hosts --check --tags "cli" --ask-become-pass
 ```
 
+### Homelab toolchain
+
+The `cli` role installs `mise`, `sops` and `age` on Fedora. `sops` comes from the getsops RPM, pinned by `sops_version` in `roles/cli/defaults/main.yml`.
+
+The homelab repo pins its own tools in `mise.toml`. Fish activates `mise` on start, so the pinned tools are on PATH in every Fish shell. Install them for the homelab repo by hand:
+
+```bash
+cd ~/Projects/homelab
+mise trust
+mise install
+```
 
 ## Previews
 🧛

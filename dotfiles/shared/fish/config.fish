@@ -39,3 +39,9 @@ set -gx PATH $HOME/.local/bin $PATH
 if type -q zoxide
     zoxide init fish --cmd zx | source
 end
+
+# mise pins the homelab tools in mise.toml. Activation puts them on PATH in
+# every Fish shell, including the shells that agents start.
+if type -q mise
+    mise activate fish | source
+end

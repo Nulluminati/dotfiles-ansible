@@ -54,6 +54,16 @@
   tags:
     - packages
 
+# sops has no Fedora package. Install the RPM from the getsops release; dnf
+# upgrades it in place when sops_version changes.
+- name: Install sops from the getsops release
+  become: true
+  ansible.builtin.dnf:
+    name: https://github.com/getsops/sops/releases/download/v{{ sops_version }}/sops-{{ sops_version }}-1.x86_64.rpm
+    state: present
+  tags:
+    - packages
+
 - name: Grant cap_perfmon capability to intel_gpu_top
   become: true
   community.general.capabilities:

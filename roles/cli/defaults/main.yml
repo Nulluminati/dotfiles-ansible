@@ -1,6 +1,7 @@
 ---
 # DNF packages to install
 cli_dnf_packages:
+  - age
   - alacritty
   - autorandr
   - bat
@@ -28,6 +29,7 @@ cli_dnf_packages:
   - intel-media-driver
   - libva-utils
   - libcap
+  - mise
   - i3
   - ImageMagick
   - jq
@@ -62,6 +64,10 @@ cli_dnf_packages:
   - yamllint
   - yazi
   - zoxide
+
+# sops is not in the Fedora repositories. The cli role installs it from the
+# getsops GitHub release; bump sops_version to move it.
+sops_version: "3.13.3"
 
 # Fish plugins to install via fisher
 fish_plugins:
@@ -113,6 +119,8 @@ fedora_repositories:
     gpg_check: true
 
 copr_repositories:
+  - name: jdxcode/mise
+    creates: _copr:copr.fedorainfracloud.org:jdxcode:mise.repo
   - name: atim/starship
     creates: _copr:copr.fedorainfracloud.org:atim:starship.repo
   - name: scottames/ghostty
