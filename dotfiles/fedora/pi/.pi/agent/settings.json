@@ -1,7 +1,7 @@
 {
   "lastChangelogVersion": "1.7.0",
-  "defaultProvider": "synthetic/hf",
-  "defaultModel": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "defaultProvider": "synthetic",
+  "defaultModel": "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
   "enabledModels": [
     "opencode-go/deepseek-v4.1-flash",
     "opencode-go/glm-5.3",
