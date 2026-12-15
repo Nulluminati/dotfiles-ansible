@@ -11,7 +11,7 @@
     "openai-codex/gpt-6.2-sol",
     "openai-codex/gpt-6.3-astra",
     "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
-    "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214"
+    "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214",
     "synthetic/hf:zai-org/GLM-5.3",
     "synthetic/hf:zai-org/GLM-5.3-Flash",
     "synthetic/hf:moonshotai/Kimi-K3.1-Pro",
