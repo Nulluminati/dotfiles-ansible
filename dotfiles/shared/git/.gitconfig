@@ -3,6 +3,25 @@
     email = nathan.kift@gmail.com
 [init]
     defaultBranch = main
+[pull]
+    rebase = true
+[push]
+    autoSetupRemote = true
+[diff]
+    algorithm = histogram
+    colorMoved = plain
+    mnemonicPrefix = true
+[commit]
+    verbose = true
+[column]
+    ui = auto
+[branch]
+    sort = -committerdate
+[tag]
+    sort = -version:refname
+[rerere]
+    enabled = true
+    autoupdate = true
 [core]
     autocrlf = input
     excludesfile = ~/.gitignore_global
@@ -31,6 +50,9 @@
   cm  = commit -m
   cma = !git add --all && git commit -m
   co  = checkout
+  br  = branch
+  ci  = commit
+  st  = status
   cb      = checkout -b
   cob     = checkout -b
   unstage = reset HEAD
