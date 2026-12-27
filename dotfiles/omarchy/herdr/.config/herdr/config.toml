@@ -1,0 +1,199 @@
+# Omarchy's Herdr config plus the sidebar and plugin shortcuts from shared/herdr.
+# Compare with /usr/share/omarchy/config/herdr/config.toml after an Omarchy update.
+onboarding = false
+# Mirrors the Omarchy tmux config in config/tmux/tmux.conf
+# tmux session -> herdr workspace, tmux window -> herdr tab, tmux pane -> herdr pane
+
+[theme]
+# tmux ran on the terminal's own palette (bg=default, fg=default, ANSI blue accents)
+name = "terminal"
+
+[theme.custom]
+# The tab bar sits on the terminal's own background, like tmux's bg=default, so
+# it turns see-through with the rest of the terminal under Glassy windows. With
+# no panel_bg the active tab's text falls back to surface_dim, so that is black
+# for dark text on the accent - same colors as status-left's "#[fg=black,bg=blue]"
+panel_bg = "reset"
+surface_dim = "black"
+
+[terminal]
+# Matches -c "#{pane_current_path}" on every split, window, and session
+new_cwd = "follow"
+# terminal-browser draws pages with the kitty graphics protocol.
+kitty_graphics = true
+
+[keys]
+prefix = "ctrl+space"
+
+# Config and help
+reload_config = "prefix+q"
+help = "prefix+?"
+detach = "prefix+d"
+
+# Copy mode
+copy_mode = "prefix+["
+
+# Panes
+split_horizontal = ["prefix+h", "alt+enter"]
+split_vertical = ["prefix+v", "alt+shift+enter"]
+close_pane = ["prefix+x", "alt+esc"]
+zoom = "prefix+z"
+last_pane = "prefix+;"
+
+focus_pane_left = "ctrl+alt+left"
+focus_pane_down = "ctrl+alt+down"
+focus_pane_up = "ctrl+alt+up"
+focus_pane_right = "ctrl+alt+right"
+
+resize_mode = ["prefix+ctrl+left", "prefix+ctrl+down", "prefix+ctrl+up", "prefix+ctrl+right"]
+
+# Like resize-pane on C-M-S-arrows
+resize_pane_left = "ctrl+alt+shift+left"
+resize_pane_down = "ctrl+alt+shift+down"
+resize_pane_up = "ctrl+alt+shift+up"
+resize_pane_right = "ctrl+alt+shift+right"
+
+# No tmux equivalent; herdr's default prefix+shift+p is taken by previous session
+rename_pane = "prefix+shift+o"
+
+# Windows -> tabs
+new_tab = "prefix+c"
+rename_tab = "prefix+r"
+close_tab = "prefix+k"
+switch_tab = ["prefix+1..9", "alt+1..9"]
+previous_tab = ["prefix+p", "alt+left"]
+next_tab = ["prefix+n", "alt+right"]
+
+# Like swap-window -t -1/+1 on M-S-Left/Right
+move_tab_previous = "alt+shift+left"
+move_tab_next = "alt+shift+right"
+
+# Sessions -> workspaces
+new_workspace = "prefix+shift+c"
+rename_workspace = "prefix+shift+r"
+close_workspace = "prefix+shift+k"
+previous_workspace = ["prefix+shift+p", "alt+up"]
+next_workspace = ["prefix+shift+n", "alt+down"]
+
+[ui]
+accent = "blue"
+status_indicators = "symbols"
+
+# tmux drew single-line dividers between adjacent panes and no outer frame
+pane_gaps = false
+pane_outer_borders = false
+
+# tmux had no scrollbar column beside its panes
+pane_scrollbars = false
+
+# kill-window and kill-session never asked
+confirm_close = false
+
+# automatic-rename gave windows a name without prompting
+prompt_new_tab_name = false
+
+# set -g mouse on
+mouse_capture = true
+
+# status-right had the zoom flag followed by #h
+tab_bar_right = [{ type = "zoom" }, { type = "hostname" }]
+
+# set -g set-titles on / set -g set-titles-string '#h:#W', where tmux's #W was
+# the basename of the pane cwd. This is what Hyprland shows in the group bar,
+# and it resolves on the server so remote sessions name the remote host.
+window_title = "{hostname}: {workspace}"
+
+[ui.toast]
+delivery = "herdr"
+
+[ui.sound]
+enabled = true
+
+[ui.sidebar.spaces]
+# Line 1: the project. A card workspace shows its own name, which is its branch name.
+# Line 2: the herdboard card, else the branch. herdboard card branches hide by their prefix.
+rows = [
+  ["state_icon", "$workflow_project", { token = "workspace", rules = [
+    { starts_with = "implementation · ", hide = true },
+    { starts_with = "top-level · ", hide = true },
+    { starts_with = "local-review · ", hide = true },
+    { starts_with = "pr-review · ", hide = true },
+  ] }],
+  ["$herdboard_card", { token = "branch", rules = [
+    { starts_with = "feat/t", hide = true },
+    { starts_with = "fix/t", hide = true },
+    { starts_with = "chore/t", hide = true },
+    { starts_with = "docs/t", hide = true },
+    { starts_with = "refactor/t", hide = true },
+    { starts_with = "test/t", hide = true },
+    { starts_with = "perf/t", hide = true },
+  ] }, "git_status"],
+  ["$resource_usage"],
+]
+
+[ui.sidebar.agents]
+# One layout for every agent. Rows whose tokens have no value disappear.
+# $herdboard_card: the herdboard card that `herdboard start` gave the agent.
+rows = [
+  ["state_icon", { token = "$agent_icon", rules = [{ equals = "", fg = "#D97757" }] }],
+  ["tab"],
+  ["$herdboard_card"],
+  ["$pi_workers"],
+  ["$claude_context", "$claude_cost", "$pi_context", "$pi_cost", "$codex_context", "$codex_cost"],
+]
+
+[update]
+# pacman installs and updates herdr. Its own check would tell you to run
+# `herdr update`, which can't replace the packaged /usr/bin/herdr.
+version_check = false
+
+# Plugin shortcuts. Same keys as shared/herdr, except the last commit review
+# (shift+l, not shift+c) and peer review (shift+v, not shift+p): Omarchy uses
+# those two for new and previous workspace.
+[[keys.command]]
+key = "prefix+up"
+type = "plugin_action"
+command = "cloudmanic.herdr-plus.projects"
+description = "Open project workflows"
+
+[[keys.command]]
+key = "prefix+down"
+type = "plugin_action"
+command = "cloudmanic.herdr-plus.quick-actions"
+description = "Open Quick Actions"
+
+[[keys.command]]
+key = "prefix+shift+h"
+type = "plugin_action"
+command = "jhochenbaum.hunkdiff.review"
+description = "hunk: review changes"
+
+[[keys.command]]
+key = "prefix+shift+s"
+type = "plugin_action"
+command = "jhochenbaum.hunkdiff.send-review"
+description = "hunk: send review to agent"
+
+[[keys.command]]
+key = "prefix+shift+l"
+type = "plugin_action"
+command = "jhochenbaum.hunkdiff.review:commit"
+description = "hunk: review the last commit"
+
+[[keys.command]]
+key = "prefix+shift+a"
+type = "plugin_action"
+command = "jhochenbaum.hunkdiff.review:staged"
+description = "hunk: review staged changes"
+
+[[keys.command]]
+key = "prefix+shift+v"
+type = "plugin_action"
+command = "nulluminati.peer-review.request"
+description = "peer review: ask the other agent to review uncommitted changes"
+
+[[keys.command]]
+key = "prefix+shift+b"
+type = "plugin_action"
+command = "nulluminati.herdboard.board"
+description = "herdboard: open the kanban board"

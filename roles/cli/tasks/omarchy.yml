@@ -1,0 +1,91 @@
+---
+# Omarchy is Arch based, and Ansible reports its distribution as Archlinux.
+# Omarchy already ships bat, docker, eza, fd, fzf, jq, mise, neovim, nodejs,
+# ripgrep, starship, tmux and zoxide, so they are not listed here.
+- name: Install command line tools in Omarchy
+  become: true
+  community.general.pacman:
+    name: "{{ omarchy_packages }}"
+    state: present
+  tags:
+    - packages
+
+- name: Remove Omarchy packages this setup does not use
+  become: true
+  community.general.pacman:
+    name: "{{ omarchy_removed_packages }}"
+    state: absent
+    extra_args: --recursive
+  tags:
+    - packages
+    - debloat
+
+- name: Remove Omarchy web app launchers
+  ansible.builtin.file:
+    path: "{{ ansible_facts.env.HOME }}/.local/share/applications/{{ item }}.desktop"
+    state: absent
+  loop: "{{ omarchy_removed_web_apps }}"
+  tags:
+    - debloat
+
+# Default apps
+- name: Read the default apps
+  ansible.builtin.command: omarchy default {{ item.key }}
+  loop: "{{ omarchy_default_apps | dict2items }}"
+  register: omarchy_current_defaults
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  tags:
+    - default_apps
+
+- name: Set the default apps
+  ansible.builtin.command: omarchy default {{ item.item.key }} {{ item.item.value }}
+  loop: "{{ omarchy_current_defaults.results }}"
+  loop_control:
+    label: "{{ item.item.key }}: {{ item.item.value }}"
+  when: item.stdout != item.item.value
+  tags:
+    - default_apps
+
+# Fish Shell
+- name: Setup Fish Shell
+  ansible.builtin.import_tasks: fish.yml
+
+# Bun packages. bun itself comes from pacman; its global packages still go to
+# ~/.bun/bin.
+- name: Install bun packages
+  ansible.builtin.command:
+    cmd: "/usr/bin/bun install -g {{ item }}"
+    creates: "~/.bun/bin/{{ item | regex_replace('-cli@.*$', '') }}"
+  loop: "{{ bun_packages }}"
+  tags:
+    - bun
+
+# GitHub CLI extensions. gh installs them only after `gh auth login`.
+- name: Check the GitHub CLI login
+  ansible.builtin.command: gh auth status
+  register: gh_auth
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  tags:
+    - gh
+
+- name: List installed gh extensions
+  ansible.builtin.command: gh extension list
+  register: gh_installed_extensions
+  changed_when: false
+  check_mode: false
+  when: gh_auth.rc == 0
+  tags:
+    - gh
+
+- name: Install gh extensions
+  ansible.builtin.command: gh extension install {{ item }}
+  loop: "{{ gh_extensions }}"
+  when:
+    - gh_auth.rc == 0
+    - item not in gh_installed_extensions.stdout
+  tags:
+    - gh

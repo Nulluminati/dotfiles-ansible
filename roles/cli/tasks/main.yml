@@ -7,6 +7,10 @@
   ansible.builtin.import_tasks: mac.yml
   when: ansible_facts.distribution == "MacOSX"
 
+- name: Install command line tools in Omarchy
+  ansible.builtin.import_tasks: omarchy.yml
+  when: ansible_facts.distribution == "Archlinux"
+
 - name: Install zoxide directory history
   ansible.builtin.import_tasks: zoxide.yml
   tags:

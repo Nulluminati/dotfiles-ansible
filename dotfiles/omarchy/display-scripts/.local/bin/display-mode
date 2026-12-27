@@ -1,0 +1,32 @@
+#!/bin/bash
+# Switch the MSI MPG271QX between 120Hz 10-bit (saved default), 120Hz HDR and 165Hz 8-bit.
+# 165Hz is a custom timing sized for the HBR2 DisplayPort link. It reverts after
+# 15 seconds unless kept, and any Hyprland reload also returns to 120Hz.
+output=$(hyprctl monitors -j | jq -r 'first(.[] | select(.model == "MPG271QX OLED") | .name) // empty')
+[[ $output =~ ^[A-Za-z0-9._-]+$ ]] || { echo "MPG271QX OLED not found" >&2; exit 1; }
+
+# Return to the saved layout, then note where this monitor sits so the new mode
+# keeps its place beside the others. The reload also clears the 165Hz timing,
+# which a plain mode does not replace.
+restore_saved() {
+  hyprctl reload && sleep 2
+  read -r position scale < <(hyprctl monitors -j | jq -r --arg name "$output" '.[] | select(.name == $name) | "\(.x)x\(.y) \(.scale)"')
+  [[ $position =~ ^-?[0-9]+x-?[0-9]+$ && $scale =~ ^[0-9.]+$ ]] || { echo "Could not read the position of $output" >&2; exit 1; }
+}
+
+case ${1:-} in
+  120) hyprctl reload ;;
+  hdr)
+    restore_saved
+    hyprctl eval "hl.monitor({ output = \"$output\", mode = \"2560x1440@120\", position = \"$position\", scale = $scale, bitdepth = 10, cm = \"hdr\" })"
+    ;;
+  165)
+    restore_saved
+    trap 'hyprctl reload >/dev/null' EXIT
+    hyprctl eval "hl.monitor({ output = \"$output\", mode = \"modeline 684.42 2560 2608 2640 2720 1440 1443 1448 1525 +hsync -vsync\", position = \"$position\", scale = $scale, bitdepth = 8 })"
+    sleep 2
+    choice=$(timeout 15 notify-send -t 15000 -A keep="Keep 165Hz" "Keep 165Hz?" "Click to keep it. Otherwise it returns to 120Hz in 15 seconds.")
+    if [[ $choice == keep ]]; then trap - EXIT; fi
+    ;;
+  *) echo "Usage: display-mode 120|hdr|165" >&2; exit 1 ;;
+esac

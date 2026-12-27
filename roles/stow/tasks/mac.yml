@@ -29,6 +29,16 @@
     - stow
     - dotfiles
 
+# Without it Stow links all of ~/.local into this repo.
+- name: Ensure local bin directory exists
+  ansible.builtin.file:
+    path: "{{ ansible_facts.env.HOME }}/.local/bin"
+    state: directory
+    mode: '0755'
+  tags:
+    - stow
+    - dotfiles
+
 - name: Deploy dotfiles
   with_items: '{{ files.files }}'
   environment:

@@ -76,3 +76,11 @@ dotfiles/fedora/tmux/.config/tmux/plugins/
 
 # ansible-lint cache (collections from requirements.yml)
 .ansible/
+
+# API keys and prompt logs that llm and fish write through the stowed links
+dotfiles/shared/llm/keys.json
+dotfiles/shared/llm/logs.db*
+dotfiles/*/fish/.config/fish/fish_variables*
+
+# Machine-specific link the ai_tooling role creates through the stowed Herdr config
+dotfiles/shared/herdr/plugins/config/cloudmanic.herdr-plus/bin

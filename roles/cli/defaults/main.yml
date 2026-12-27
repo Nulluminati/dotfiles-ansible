@@ -65,6 +65,78 @@ cli_dnf_packages:
   - yazi
   - zoxide
 
+# Packages to install on Omarchy, on top of the ones Omarchy ships
+omarchy_packages:
+  - age
+  - ansible-lint
+  - aws-cli-v2
+  - bun
+  - dropbox
+  - dropbox-cli
+  - firefox
+  - fish
+  - ghostty
+  - git-delta
+  - github-cli
+  - gitleaks
+  - go
+  - helm
+  - htop
+  - keepassxc
+  - kubectl
+  - opentofu
+  - pre-commit
+  - rust
+  - sops
+  - terraform
+  - tig
+  - yamllint
+  - yazi
+
+# Packages Omarchy ships that this setup does not use. Removing one also
+# removes the dependencies nothing else needs. fcitx5 itself stays: Omarchy
+# starts it at login. noto-fonts-cjk-vf stays so CJK text still displays.
+omarchy_removed_packages:
+  - libreoffice-fresh
+  # Chinese, Japanese and Korean input
+  - fcitx5-chewing
+  - fcitx5-chinese-addons
+  - fcitx5-hangul
+  - fcitx5-mozc
+  - fcitx5-table-extra
+  # Maple Mono font
+  - maplemono-nf-cn-basic
+  # Animated wallpapers
+  - omarchy-themes-loops
+
+# Web apps Omarchy ships that this setup does not use
+omarchy_removed_web_apps:
+  - Amap
+  - Basecamp
+  - Bilibili
+  - ChatGPT
+  - DeepSeek
+  - Discord
+  - Google Contacts
+  - Google Maps
+  - Google Messages
+  - Google Photos
+  - HEY
+  - Netflix
+  - Qwen
+  - Spotify
+  - Weibo
+  - WhatsApp
+  - X
+  - YouTube
+  - Zoom
+
+# Default apps on Omarchy, set with `omarchy default <kind> <app>`
+omarchy_default_apps:
+  browser: firefox
+  terminal: ghostty
+  editor: nvim
+
 # sops is not in the Fedora repositories. The cli role installs it from the
 # getsops GitHub release; bump sops_version to move it.
 sops_version: "3.13.3"
@@ -73,8 +145,11 @@ sops_version: "3.13.3"
 fish_plugins:
   - gazorby/fish-abbreviation-tips
   - jethrokuan/z
-  - jorgebucaran/nvm.fish
   - PatrickF1/fzf.fish
+
+# Omarchy and macOS get Node.js from their package manager
+fedora_fish_plugins:
+  - jorgebucaran/nvm.fish
 
 # Node.js versions to install via nvm.fish
 node_versions:

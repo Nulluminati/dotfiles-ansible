@@ -55,20 +55,9 @@
     - llm
     - plugins
 
-- name: Set llm api keys for fedora
-  when: ansible_facts.distribution == "Fedora"
-  ansible.builtin.template:
-    src: templates/llm_keys.json.j2
-    dest: "{{ ansible_facts.env.HOME }}/.config/io.datasette.llm/keys.json"
+# Local plugin that reads the API keys from the system keyring.
+- name: Install the llm keyring plugin
+  ansible.builtin.command: llm install -U {{ role_path }}/files/llm-keyring
   tags:
     - llm
-    - config
-
-- name: Set llm api keys for mac
-  when: ansible_facts.distribution == "MacOSX"
-  ansible.builtin.template:
-    src: templates/llm_keys.json.j2
-    dest: "{{ ansible_facts.env.HOME }}/Library/Application Support/io.datasette.llm/keys.json"
-  tags:
-    - llm
-    - config
+    - plugins

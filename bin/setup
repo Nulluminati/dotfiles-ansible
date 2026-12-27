@@ -27,15 +27,21 @@ if ! [ -x "$(command -v uv)" ]; then
     exit 1
 fi
 
-# Install ansible as a uv tool. Pin an explicit modern Python for the tool
-# venv: the controller Python caps how new ansible-core can be (a 3.9 venv
-# locks you to ansible-core 2.15). --with-executables-from exposes the
-# ansible-core CLIs (ansible-playbook, ansible-galaxy) alongside ansible-community.
+# Omarchy gets Ansible from pacman, because its ansible-lint package pulls in
+# ansible-core anyway. Elsewhere, install ansible as a uv tool. Pin an explicit
+# modern Python for the tool venv: the controller Python caps how new
+# ansible-core can be (a 3.9 venv locks you to ansible-core 2.15).
+# --with-executables-from exposes the ansible-core CLIs (ansible-playbook,
+# ansible-galaxy) alongside ansible-community.
 if ! [ -x "$(command -v ansible-playbook)" ]; then
-	echo "Ansible is not installed. Installing via uv..."
-	uv tool install --python 3.14 ansible \
-		--with ansible-core \
-		--with-executables-from ansible-core
+	echo "Ansible is not installed. Installing..."
+	if [ -x "$(command -v pacman)" ]; then
+		sudo pacman -S --needed --noconfirm ansible-core
+	else
+		uv tool install --python 3.14 ansible \
+			--with ansible-core \
+			--with-executables-from ansible-core
+	fi
 fi
 
 SCRIPTPATH="$( cd -- "$(dirname "$0")" >/dev/null 2>&1 ; pwd -P )"
@@ -46,7 +52,7 @@ ROOTPATH="$(dirname $SCRIPTPATH)"
 ansible-galaxy collection install -r "$ROOTPATH/requirements.yml" --upgrade
 
 # Build ansible-playbook command
-ANSIBLE_CMD="ansible-playbook --extra-vars @$ROOTPATH/secrets.yml -i $ROOTPATH/hosts $ROOTPATH/bootstrap.yml --ask-become-pass"
+ANSIBLE_CMD="ansible-playbook -i $ROOTPATH/hosts $ROOTPATH/bootstrap.yml --ask-become-pass"
 
 # Add tags if specified
 if [ ! -z "$TAGS" ]; then

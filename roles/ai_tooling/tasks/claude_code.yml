@@ -21,30 +21,13 @@
     - claude
 
 # MCP Servers
-- name: Set mcp_server_list for Fedora
-  ansible.builtin.set_fact:
-    mcp_server_list: "{{ mcp_servers | default([]) + fedora_mcp_servers | default([]) }}"
-  when: ansible_facts.distribution == "Fedora"
-  tags:
-    - mcp
-    - config
-
-- name: Set mcp_server_list for macOS
-  ansible.builtin.set_fact:
-    mcp_server_list: "{{ mcp_servers | default([]) + mac_mcp_servers | default([]) }}"
-  when: ansible_facts.distribution == "MacOSX"
-  tags:
-    - mcp
-    - config
-
 - name: Check for configured MCP servers
   ansible.builtin.shell:
     cmd: "claude mcp get {{ item.name }}"
   register: mcp_check_results
-  loop: "{{ mcp_server_list }}"
+  loop: "{{ mcp_servers + ((ansible_facts.distribution == 'MacOSX') | ternary(mac_mcp_servers, [])) }}"
   loop_control:
     label: "{{ item.name }}"
-  when: mcp_server_list is defined and mcp_server_list | length > 0
   changed_when: false
   failed_when: false
   check_mode: false

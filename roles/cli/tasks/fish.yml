@@ -21,6 +21,6 @@
   ansible.builtin.shell: fisher install {{ item }}
   args:
     executable: /usr/bin/fish
-  loop: "{{ fish_plugins }}"
+  loop: "{{ fish_plugins + ((ansible_facts.distribution == 'Fedora') | ternary(fedora_fish_plugins, [])) }}"
   tags:
     - fish

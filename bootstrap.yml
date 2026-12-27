@@ -3,6 +3,12 @@
   connection: local
   hosts: localhost
   tasks:
+    # First, so the dotfiles are in place before a tool below writes its own
+    # default config where a link should go.
+    - name: Stow
+      tags: stow
+      ansible.builtin.import_role:
+        name: stow
     - name: Python uv
       tags: uv
       ansible.builtin.import_role:
@@ -19,10 +25,6 @@
       tags: ai_tooling
       ansible.builtin.import_role:
         name: ai_tooling
-    - name: Stow
-      tags: stow
-      ansible.builtin.import_role:
-        name: stow
     - name: Fonts
       tags: fonts
       ansible.builtin.import_role:

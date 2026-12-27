@@ -4,10 +4,13 @@
     path: "{{ herdr_agent_icons_font_dir }}"
     state: directory
     mode: '0755'
+  register: herdr_agent_icons_dir
 
 - name: Download Herdr agent icon font
   ansible.builtin.get_url:
     url: "{{ herdr_agent_icons_font_url }}"
     dest: "{{ herdr_agent_icons_font_dir }}/HerdrAgentIconsMax-Regular.ttf"
     mode: '0644'
+  # A dry run does not create the directory, and get_url fails without it.
+  when: not (ansible_check_mode and herdr_agent_icons_dir is changed)
   notify: Refresh Herdr agent icon font cache

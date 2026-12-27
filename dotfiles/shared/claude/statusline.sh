@@ -28,7 +28,6 @@ get_provider() {
         "https://bifrost.takeone.works"*) echo "Wrapbook AI Gateway" ;;
         "https://api.z.ai/api/anthropic") echo "Z.ai" ;;
         "https://api.synthetic.new/anthropic") echo "Synthetic" ;;
-        "https://api.fireworks.ai/inference"*) echo "Fireworks" ;;
         *) echo "Unknown Provider" ;;
     esac
 }

@@ -1,23 +1,25 @@
 ---
 # Hunk diff review and GitHub review submission (https://hunk.dev)
-- name: Install Hunk
+# Omarchy gets Hunk from pacman in omarchy.yml.
+- name: Install Hunk with bun
   ansible.builtin.command:
     argv:
-      - "{{ ansible_facts.env.HOME }}/.bun/bin/bun"
+      - "{{ bun_bin }}"
       - install
       - -g
       - hunkdiff
-    creates: "{{ ansible_facts.env.HOME }}/.bun/bin/hunk"
+    creates: "{{ hunk_bin }}"
+  when: ansible_facts.distribution != "Archlinux"
 
 - name: Check the Hunk executable
   ansible.builtin.stat:
-    path: "{{ ansible_facts.env.HOME }}/.bun/bin/hunk"
+    path: "{{ hunk_bin }}"
   register: hunk_binary
 
 - name: List installed Hunk extensions
   ansible.builtin.command:
     argv:
-      - "{{ ansible_facts.env.HOME }}/.bun/bin/hunk"
+      - "{{ hunk_bin }}"
       - extension
       - list
   register: hunk_extensions
@@ -28,7 +30,7 @@
 - name: Install the Hunk GitHub review extension
   ansible.builtin.command:
     argv:
-      - "{{ ansible_facts.env.HOME }}/.bun/bin/hunk"
+      - "{{ hunk_bin }}"
       - extension
       - install
       - phl28/hunk-gh-review

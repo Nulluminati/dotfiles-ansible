@@ -1,4 +1,4 @@
 ---
 - name: Refresh Herdr agent icon font cache
   ansible.builtin.command: fc-cache -f
-  when: ansible_facts.distribution == 'Fedora'
+  when: ansible_facts.distribution != 'MacOSX'

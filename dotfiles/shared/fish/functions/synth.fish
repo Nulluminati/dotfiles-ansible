@@ -56,8 +56,9 @@ function synth --description "Run AI CLI tools with Synthetic.new Models"
             end
         end
 
+        set -l key (api-key synthetic); or return 1
         ANTHROPIC_BASE_URL=https://api.synthetic.new/anthropic \
-        ANTHROPIC_AUTH_TOKEN="$SYNTHETIC_API_KEY" \
+        ANTHROPIC_AUTH_TOKEN=$key \
         ANTHROPIC_DEFAULT_OPUS_MODEL=$selected_model \
         ANTHROPIC_DEFAULT_SONNET_MODEL=$selected_model \
         ANTHROPIC_DEFAULT_HAIKU_MODEL="hf:zai-org/GLM-4.7-Flash" \

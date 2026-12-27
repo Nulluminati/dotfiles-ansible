@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Ansible + GNU Stow dotfiles management for Fedora Linux (macOS partial).
+Ansible + GNU Stow dotfiles management for Omarchy (Arch Linux) and macOS. Fedora support is being removed: do not add to it.
 
 ## WHY
 
@@ -14,11 +14,10 @@ bin/             # Setup scripts
 hosts            # Ansible inventory (localhost)
 roles/           # Ansible roles: uv, llm, cli, ai_tooling, stow, fonts, sublime
 dotfiles/
-  fedora/        # Fedora-specific configs
-  shared/        # Cross-platform configs (not stowed directly; fedora/ and mac/ packages symlink into it)
-  mac/           # macOS-specific (partial)
-secrets.example.yml  # Template for secrets (copy to secrets.yml)
-secrets.yml      # API keys and sensitive config (gitignored)
+  omarchy/       # Omarchy-specific configs
+  mac/           # macOS-specific configs
+  shared/        # Configs that are the same on Omarchy and macOS (not stowed directly; omarchy/ and mac/ packages symlink into it)
+  fedora/        # Being removed
 ```
 
 ## HOW
@@ -34,21 +33,31 @@ secrets.yml      # API keys and sensitive config (gitignored)
 ./bin/setup -t "fonts,cli"
 
 # Dry-run (preview changes without applying). bin/setup has no --check flag, so run ansible directly:
-ansible-playbook bootstrap.yml --extra-vars @secrets.yml -i hosts --check --tags "cli" --ask-become-pass
+ansible-playbook bootstrap.yml -i hosts --check --tags "cli" --ask-become-pass
 ```
 
 When modifying roles:
 - Each role follows `tasks/main.yml` and `defaults/main.yml` structure
-- Platform-specific tasks go in `tasks/fedora.yml` or `tasks/mac.yml`
+- Platform-specific tasks go in `tasks/omarchy.yml` or `tasks/mac.yml`. There is no separate Omarchy role
+- Ansible reports Omarchy as distribution `Archlinux`
+- Do not install a tool twice. On Omarchy, use pacman first and leave out what Omarchy already ships
 - See `bootstrap.yml` for available role tags
 
-Prerequisites: `python3` and `uv` (`bin/setup` installs Ansible with uv). `secrets.yml` must exist because every run passes it as `--extra-vars`; copy it from `secrets.example.yml` (never commit `secrets.yml`).
+Prerequisites: `python3` and `uv` (`bin/setup` installs Ansible with uv).
 
 ## Testing
 
 This repo has no test suite. Verify changes with the `ansible-playbook ... --check --tags "<roles>"` dry run above.
 
 Ad-hoc scripts to check something are fine, but do not commit them.
+
+## API keys
+
+The playbook never handles API keys. They live in KeePassXC, in a group named `API Keys`, and `api-key load DATABASE` copies them into the system keyring (the default keyring on Omarchy, Keychain on macOS).
+
+- Read a key with `api-key NAME` where it is used, for that one command. Do not export keys from a shell config or write them to a file
+- The fish commands call `api-key` directly, Pi calls it from `~/.pi/agent/auth.json`, and llm uses the plugin in `roles/llm/files/llm-keyring`
+- Older clones may still have a `secrets.yml`. Nothing reads it; never commit it
 
 ## Secret scanning
 
@@ -68,8 +77,10 @@ Use fully qualified module names (`ansible.builtin.file`, not `file`) and `true`
 ## Stow Management
 
 Dotfiles are symlinked via GNU Stow, but **managed through Ansible** (not run manually). The `stow` role:
-1. Installs stow via package manager (dnf/homebrew)
-2. Auto-discovers all directories under `dotfiles/fedora/` or `dotfiles/mac/`
+1. Installs stow via package manager (pacman/homebrew)
+2. Auto-discovers all directories under `dotfiles/omarchy/` or `dotfiles/mac/`
 3. Runs `stow -t ~ <package>` for each directory automatically
+
+On Omarchy the role first runs `roles/stow/files/replace_defaults.sh`, which swaps Omarchy's default config files for links. It leaves any file with lines the repo lacks, and Stow then stops and names it.
 
 This means adding a new dotfile package only requires creating the directory - Ansible will stow it on the next run.

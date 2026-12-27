@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# API keys in the system keyring: the default keyring on Omarchy, Keychain on
+# macOS. KeePassXC holds the master copy, in a group named "API Keys" with one
+# entry per key: the title is the name, the password is the key.
+#
+#   api-key NAME                       print one key
+#   api-key load DATABASE [OPTION...]  copy every key from KeePassXC
+#
+# OPTIONs go to keepassxc-cli, for example: -k ~/my.keyx
+set -euo pipefail
+
+service=api-key
+group="API Keys"
+
+usage() {
+  echo "Usage: api-key NAME | api-key load DATABASE [keepassxc-cli options]" >&2
+  exit 2
+}
+
+lookup() {
+  if [[ $OSTYPE == darwin* ]]; then
+    security find-generic-password -s "$service" -a "$1" -w 2>/dev/null
+  else
+    secret-tool lookup service "$service" name "$1"
+  fi
+}
+
+# Both take the key on stdin, so it never shows in the process list.
+store() {
+  if [[ $OSTYPE == darwin* ]]; then
+    printf 'add-generic-password -U -s %s -a %s -X %s\n' \
+      "$service" "$1" "$(printf '%s' "$2" | od -An -v -tx1 | tr -d ' \n')" | security -i >/dev/null
+  else
+    printf '%s' "$2" | secret-tool store --label="API key: $1" service "$service" name "$1"
+  fi
+}
+
+load() {
+  local database=$1 cli=keepassxc-cli password names name key failed=0
+  shift
+  local options=("$@")
+  command -v "$cli" >/dev/null || cli=/Applications/KeePassXC.app/Contents/MacOS/keepassxc-cli
+
+  read -rsp "KeePassXC password: " password
+  echo
+  keepassxc() {
+    local command=$1
+    shift
+    printf '%s\n' "$password" | "$cli" "$command" -q ${options[@]+"${options[@]}"} "$@"
+  }
+
+  names=$(keepassxc ls "$database" "$group") || {
+    echo "api-key: could not read the \"$group\" group in $database" >&2
+    exit 1
+  }
+  while IFS= read -r name; do
+    # Skip subgroups, which end in a slash.
+    [[ -z $name || $name == */ ]] && continue
+    if [[ ! $name =~ ^[a-z0-9-]+$ ]]; then
+      echo "skipped: $name (use lowercase letters, digits and dashes)" >&2
+      failed=1
+      continue
+    fi
+    key=$(keepassxc show -s -a Password "$database" "$group/$name") || key=
+    if [[ -n $key ]] && store "$name" "$key" && [[ $(lookup "$name") == "$key" ]]; then
+      echo "loaded: $name"
+    else
+      echo "failed: $name" >&2
+      failed=1
+    fi
+  done <<<"$names"
+  return "$failed"
+}
+
+case ${1:-} in
+  "" | -*) usage ;;
+  load)
+    (($# >= 2)) || usage
+    load "${@:2}"
+    ;;
+  *)
+    (($# == 1)) || usage
+    key=$(lookup "$1") || key=
+    if [[ -z $key ]]; then
+      echo "api-key: no key named \"$1\". Load the keys with: api-key load DATABASE" >&2
+      exit 1
+    fi
+    printf '%s\n' "$key"
+    ;;
+esac

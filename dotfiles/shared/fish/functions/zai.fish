@@ -39,12 +39,13 @@ function zai --description "Run AI CLI tools with Z.AI GLM Models"
     if test "$cmd" = "pi"
         command pi --provider zai --model $selected_model $args
     else
+        set -l key (api-key zai); or return 1
         ANTHROPIC_DEFAULT_OPUS_MODEL=$selected_model \
         ANTHROPIC_DEFAULT_SONNET_MODEL=$selected_model \
         ANTHROPIC_DEFAULT_HAIKU_MODEL=GLM-4.5-Air \
         CLAUDE_CODE_SUBAGENT_MODEL=$selected_model \
         ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic \
-        ANTHROPIC_AUTH_TOKEN="$ZAI_API_KEY" \
+        ANTHROPIC_AUTH_TOKEN=$key \
         CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
         command $cmd $args
     end

@@ -1,11 +1,5 @@
 ---
-- name: Install uv
-  ansible.builtin.shell: curl -LsSf https://astral.sh/uv/install.sh | sh
-  args:
-    creates: ~/.local/bin/uv
-  tags:
-    - uv
-
+# bin/setup stops when uv is missing, so uv itself is not installed here.
 - name: Install additional uv python versions
   ansible.builtin.shell: uv python install {{ item }}
   loop: "{{ add_python_versions }}"

@@ -18,19 +18,21 @@ function happy --description "Happy Coder CLI with provider selection"
     # Set provider-specific environment variables
     switch $provider
         case zai
+            set -l key (api-key zai); or return 1
             set provider_args \
                 --claude-env "ANTHROPIC_DEFAULT_OPUS_MODEL=GLM-5.1" \
                 --claude-env "ANTHROPIC_DEFAULT_SONNET_MODEL=GLM-5.1" \
                 --claude-env "ANTHROPIC_DEFAULT_HAIKU_MODEL=GLM-4.5-Air" \
                 --claude-env "CLAUDE_CODE_SUBAGENT_MODEL=GLM-5.1" \
                 --claude-env "ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic" \
-                --claude-env "ANTHROPIC_AUTH_TOKEN=$ZAI_API_KEY" \
+                --claude-env "ANTHROPIC_AUTH_TOKEN=$key" \
                 --claude-env "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1"
 
         case synth synthetic
+            set -l key (api-key synthetic); or return 1
             set provider_args \
                 --claude-env "ANTHROPIC_BASE_URL=https://api.synthetic.new/anthropic" \
-                --claude-env "ANTHROPIC_AUTH_TOKEN=$SYNTHETIC_API_KEY" \
+                --claude-env "ANTHROPIC_AUTH_TOKEN=$key" \
                 --claude-env "ANTHROPIC_DEFAULT_OPUS_MODEL=hf:moonshotai/Kimi-K2.6" \
                 --claude-env "ANTHROPIC_DEFAULT_SONNET_MODEL=hf:moonshotai/Kimi-K2.6" \
                 --claude-env "ANTHROPIC_DEFAULT_HAIKU_MODEL=hf:zai-org/GLM-4.7-Flash" \
@@ -41,19 +43,9 @@ function happy --description "Happy Coder CLI with provider selection"
             # Default: no extra env vars, use standard Claude
             set provider_args ""
 
-        case firepass fireworks
-            set provider_args \
-                --claude-env "ANTHROPIC_DEFAULT_OPUS_MODEL=accounts/fireworks/routers/kimi-k2p6-turbo" \
-                --claude-env "ANTHROPIC_DEFAULT_SONNET_MODEL=accounts/fireworks/routers/kimi-k2p6-turbo" \
-                --claude-env "ANTHROPIC_DEFAULT_HAIKU_MODEL=accounts/fireworks/routers/kimi-k2p6-turbo" \
-                --claude-env "CLAUDE_CODE_SUBAGENT_MODEL=accounts/fireworks/routers/kimi-k2p6-turbo" \
-                --claude-env "ANTHROPIC_BASE_URL=https://api.fireworks.ai/inference" \
-                --claude-env "ANTHROPIC_AUTH_TOKEN=$FIREWORKS_API_KEY" \
-                --claude-env "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1"
-
         case '*'
             echo "Error: Unknown provider '$provider'" >&2
-            echo "Valid providers: zai, synth, firepass, claude" >&2
+            echo "Valid providers: zai, synth, claude" >&2
             return 1
     end
 

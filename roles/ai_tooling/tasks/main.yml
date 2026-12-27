@@ -1,4 +1,8 @@
 ---
+- name: Install AI tools in Omarchy
+  ansible.builtin.import_tasks: omarchy.yml
+  when: ansible_facts.distribution == "Archlinux"
+
 # Claude Code and MCP Servers
 - name: Install Claude Code and MCP servers
   ansible.builtin.import_tasks: claude_code.yml
@@ -9,6 +13,21 @@
   tags:
     - herdr-plus
     - hunk
+
+# update: false leaves an existing clone alone, so local work there is safe.
+- name: Clone the Herdr plugin repositories
+  ansible.builtin.git:
+    repo: "{{ item.repo }}"
+    dest: "{{ item.dest }}"
+    version: main
+    update: false
+  loop: "{{ herdr_repos }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  tags:
+    - install
+    - herdr
+    - herdr-plus
 
 - name: Install Herdr plugins
   ansible.builtin.include_tasks:
@@ -70,7 +89,7 @@
 - name: Remove retired bun tools
   ansible.builtin.command:
     argv:
-      - "{{ ansible_facts.env.HOME }}/.bun/bin/bun"
+      - "{{ bun_bin }}"
       - remove
       - -g
       - "{{ item }}"
@@ -84,8 +103,8 @@
 
 - name: Install bun tools
   ansible.builtin.shell:
-    cmd: "~/.bun/bin/bun install -g {{ item }}"
-  loop: "{{ bun_tools }}"
+    cmd: "{{ bun_bin }} install -g {{ item }}"
+  loop: "{{ bun_tools + ((ansible_facts.distribution == 'MacOSX') | ternary(mac_bun_tools, [])) }}"
   tags:
     - bun_tools
     - bun
@@ -100,16 +119,24 @@
 # `skills add` installs a missing skill and rebuilds an installed one, but it
 # always reports "installed". Split the work so Ansible reports real changes:
 # add the missing skills, then refresh the installed ones with `skills update`.
+- name: Check the skills CLI
+  ansible.builtin.stat:
+    path: "{{ skills_bin }}"
+  register: skills_binary
+  tags:
+    - skills
+
 - name: Read the installed global skills
   ansible.builtin.command:
     argv:
-      - skills
+      - "{{ skills_bin }}"
       - list
       - -g
       - --json
   register: agent_skill_list
   changed_when: false
   check_mode: false
+  when: skills_binary.stat.exists
   tags:
     - skills
 
@@ -117,7 +144,7 @@
   ansible.builtin.set_fact:
     agent_skill_names: "{{ agent_skills | map('regex_replace', '^.*@', '') | list }}"
     agent_skill_names_installed: >-
-      {{ (agent_skill_list.stdout | from_json)
+      {{ (agent_skill_list.stdout | default('[]', true) | from_json)
          | selectattr('status', 'ne', 'missing')
          | map(attribute='name')
          | list }}
@@ -127,7 +154,7 @@
 - name: Install the missing skills globally
   ansible.builtin.command:
     argv:
-      - skills
+      - "{{ skills_bin }}"
       - add
       - "{{ item }}"
       - -g
@@ -140,7 +167,7 @@
 
 - name: Update the installed skills globally
   ansible.builtin.command:
-    argv: "{{ ['skills', 'update'] + managed_installed_skills + ['-g', '-y'] }}"
+    argv: "{{ [skills_bin, 'update'] + managed_installed_skills + ['-g', '-y'] }}"
   vars:
     managed_installed_skills: "{{ agent_skill_names | intersect(agent_skill_names_installed) }}"
   when: managed_installed_skills | length > 0
@@ -149,4 +176,8 @@
   tags:
     - skills
 
-# Pi is installed globally via bun_tools in defaults/main.yml
+# Pi comes from Omarchy itself, or from mac_bun_tools on macOS.
+- name: Set up Pi API keys
+  ansible.builtin.import_tasks: pi_keys.yml
+  tags:
+    - pi

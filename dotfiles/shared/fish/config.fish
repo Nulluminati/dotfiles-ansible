@@ -21,8 +21,11 @@ set -U fish_greeting ""
 # Source Multi-function files
 source ~/.config/fish/functions/_alias.fish
 
-# Start ssh agent
-ssh_agent
+# Start ssh agent. Omarchy has no ssh_agent function: KeePassXC and the gcr
+# agent hold the keys there.
+if type -q ssh_agent
+    ssh_agent
+end
 
 # Starship
 function starship_transient_prompt_func

@@ -16,23 +16,21 @@
 
 Ansible is used to drive the management of my dotfiles as I am often setting up new development VM's in my homelab.
 
-Ansible and Stow make up the underlying of this repository and how my dotfiles are deployed. Every package directory in `dotfiles/fedora` (or `dotfiles/mac` on macOS) is stowed by the `stow` role, so after the first ansible run each config is symlinked into `~`. Configs used on both platforms live in `dotfiles/shared`, and the per-platform packages symlink into it.
+Ansible and Stow make up the underlying of this repository and how my dotfiles are deployed. Every package directory in `dotfiles/omarchy` (or `dotfiles/mac` on macOS) is stowed by the `stow` role, so after the first ansible run each config is symlinked into `~`. Configs used on both platforms live in `dotfiles/shared`, and the per-platform packages symlink into it.
 
-Fedora is the primary target. macOS is also supported: Homebrew installs the packages and casks, and `dotfiles/mac` is stowed into place.
+[Omarchy](https://omarchy.org) is the primary target: pacman installs the packages. macOS is also supported: Homebrew installs the packages and casks. The Fedora setup is still in the repo but is being removed.
 
 ## Tools
 
 The important stuff:
 
-Desktop (Fedora)
-- i3
-- Picom (installed, autostart disabled)
-- Polybar
-- Pywal
-- Rofi
+Desktop (Omarchy)
+- Hyprland
+- Omarchy shell
+- KeePassXC (also the SSH agent)
 
 Terminal
-- Alacritty
+- Alacritty (macOS)
 - Ghostty
 - Fish Shell
 - Starship
@@ -40,7 +38,7 @@ Terminal
 
 Editors
 - Neovim
-- Sublime Text
+- Sublime Text (macOS)
 
 AI tooling
 - Claude Code
@@ -57,22 +55,23 @@ Font is Hack Nerd Font.
 ## Installation
 ⚠️ Do NOT run the setup script if you do not fully understand what this project does ⚠️
 
-Prerequisites: `python3` and [uv](https://docs.astral.sh/uv/). The setup script installs Ansible with uv if it is missing.
+Prerequisites: `python3` and [uv](https://docs.astral.sh/uv/). The setup script installs Ansible if it is missing, with pacman on Omarchy and uv on macOS.
 
-1. Copy `secrets.example.yml` to `secrets.yml` and fill in the API keys you use
-2. Run `./bin/setup`
+1. Run `./bin/setup`
+2. In KeePassXC, make a group named `API Keys` with one entry per key: the title is the key's name (`zai`, `synthetic`, `openai`, ...) and the password is the key
+3. Run `api-key load ~/path/to/database.kdbx` to copy the keys into the system keyring. Run it again when a key changes
 
 Individual roles can be run with tags: `./bin/setup -t "fonts,cli"`. Run `./bin/setup -h` for help.
 
 `bin/setup` has no dry-run flag. To preview changes, run Ansible directly:
 
 ```bash
-ansible-playbook bootstrap.yml --extra-vars @secrets.yml -i hosts --check --tags "cli" --ask-become-pass
+ansible-playbook bootstrap.yml -i hosts --check --tags "cli" --ask-become-pass
 ```
 
 ### Homelab toolchain
 
-The `cli` role installs `mise`, `sops` and `age` on Fedora. `sops` comes from the getsops RPM, pinned by `sops_version` in `roles/cli/defaults/main.yml`.
+The `cli` role installs `sops` and `age` on Omarchy, which already ships `mise`.
 
 The homelab repo pins its own tools in `mise.toml`. Fish activates `mise` on start, so the pinned tools are on PATH in every Fish shell. Install them for the homelab repo by hand:
 

@@ -1,0 +1,44 @@
+---
+# Pi keeps its logins in auth.json, so this file cannot be a dotfile. Point the
+# API key providers at the api-key command and leave OAuth logins alone.
+- name: Read the Pi logins
+  ansible.builtin.slurp:
+    src: "{{ pi_auth_file }}"
+  register: pi_auth_raw
+  failed_when: false
+  no_log: true
+
+- name: Work out the Pi logins
+  ansible.builtin.set_fact:
+    pi_auth_current: "{{ pi_auth_raw.content | default('e30=') | b64decode | from_json }}"
+    pi_auth_keyring: "{{ dict(pi_keyring_providers.keys() | zip(pi_auth_entries)) }}"
+  vars:
+    pi_auth_entries: >-
+      {{ pi_keyring_providers.values()
+         | map('regex_replace', '^', '!$HOME/.local/bin/api-key ')
+         | map('community.general.dict_kv', 'key')
+         | map('combine', {'type': 'api_key'}) | list }}
+  no_log: true
+
+- name: Find the OAuth logins to keep
+  ansible.builtin.set_fact:
+    pi_auth_wanted: "{{ pi_auth_current | combine(pi_auth_keyring) | combine(pi_auth_oauth) }}"
+  vars:
+    pi_auth_oauth: >-
+      {{ pi_auth_current | dict2items | selectattr('value.type', 'defined')
+         | selectattr('value.type', 'equalto', 'oauth') | items2dict }}
+  no_log: true
+
+- name: Create the Pi config directory
+  ansible.builtin.file:
+    path: "{{ pi_auth_file | dirname }}"
+    state: directory
+    mode: '0755'
+
+- name: Point Pi at the keyring for its API keys
+  ansible.builtin.copy:
+    content: "{{ pi_auth_wanted | to_nice_json(indent=2) }}\n"
+    dest: "{{ pi_auth_file }}"
+    mode: '0600'
+  when: pi_auth_wanted != pi_auth_current
+  no_log: true

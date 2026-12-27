@@ -1,0 +1,26 @@
+---
+- name: Install AI tools in Omarchy
+  become: true
+  community.general.pacman:
+    name: "{{ omarchy_ai_packages }}"
+    state: present
+  tags:
+    - install
+    - claude
+    - hunk
+
+- name: Read the default coding agent
+  ansible.builtin.command: omarchy default agent
+  register: omarchy_current_agent
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  tags:
+    - default_apps
+
+# --select sets the agent without opening it.
+- name: Set the default coding agent
+  ansible.builtin.command: omarchy default agent --select {{ omarchy_default_agent }}
+  when: omarchy_current_agent.stdout != omarchy_default_agent
+  tags:
+    - default_apps

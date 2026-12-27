@@ -171,25 +171,6 @@
   tags:
     - gh
 
-# API Keys for polybar scripts
-- name: Set API keys as fish universal variables
-  ansible.builtin.shell: |
-    set -Ux BRAVE_API_KEY {{ api_keys.brave }}
-    set -Ux CLAUDE_API_KEY {{ api_keys.claude }}
-    set -Ux FIREWORKS_API_KEY {{ api_keys.fireworks }}
-    set -Ux NEURALWATT_API_KEY {{ api_keys.neuralwatt }}
-    set -Ux OPENAI_API_KEY {{ api_keys.openai }}
-    set -Ux OPENCODE_API_KEY {{ api_keys.opencode }}
-    set -Ux OPENROUTER_API_KEY {{ api_keys.openrouter }}
-    set -Ux OPENWEATHER_API_KEY {{ api_keys.openweather }}
-    set -Ux SYNTHETIC_API_KEY {{ api_keys.synthetic }}
-    set -Ux TYPESAFE_API_KEY {{ api_keys.typesafeai }}
-    set -Ux ZAI_API_KEY {{ api_keys.zai }}
-  args:
-    executable: /usr/bin/fish
-  tags:
-    - api_keys
-
 # Talos Linux CLI tools
 - name: Install Talos Linux tools
   ansible.builtin.import_tasks: talos.yml

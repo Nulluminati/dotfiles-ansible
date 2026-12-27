@@ -2,6 +2,13 @@
 herdr_extensions_dir: "{{ ansible_facts.env.HOME }}/{{ (ansible_facts.distribution == 'MacOSX') | ternary('personal', 'Projects') }}/herdr-extensions"
 herdboard_dir: "{{ ansible_facts.env.HOME }}/{{ (ansible_facts.distribution == 'MacOSX') | ternary('personal', 'Projects') }}/herdboard"
 
+# Local clones that the Herdr plugins and the herdboard CLI run from
+herdr_repos:
+  - repo: https://github.com/Nulluminati/herdr-extensions.git
+    dest: "{{ herdr_extensions_dir }}"
+  - repo: https://github.com/Nulluminati/herdboard.git
+    dest: "{{ herdboard_dir }}"
+
 herdr_plugins:
   - id: nulluminati.agent-icons
     path: "{{ herdr_extensions_dir }}/plugins/agent-icons"
@@ -40,18 +47,53 @@ herdr_plugins:
     source: jhochenbaum/herdr-hunk-diff
     tags: [install, herdr, hunk]
 
+# Omarchy installs bun and Hunk with pacman. macOS installs bun from bun.sh and
+# Hunk with bun. Global bun packages go to ~/.bun/bin on both.
+bun_global_bin: "{{ ansible_facts.env.HOME }}/.bun/bin"
+bun_bin: "{{ (ansible_facts.distribution == 'Archlinux') | ternary('/usr/bin/bun', bun_global_bin + '/bun') }}"
+hunk_bin: "{{ (ansible_facts.distribution == 'Archlinux') | ternary('/usr/bin/hunk', bun_global_bin + '/hunk') }}"
+skills_bin: "{{ bun_global_bin }}/skills"
+
+# AI tools to install on Omarchy. Omarchy ships Herdr and Pi.
+omarchy_ai_packages:
+  - claude-code
+  - hunk
+  - openai-codex
+  - opencode
+
+# Default coding agent on Omarchy
+omarchy_default_agent: claude
+
+pi_auth_file: "{{ ansible_facts.env.HOME }}/.pi/agent/auth.json"
+
+# Pi providers that read their API key from the system keyring, with the name
+# of the key there
+pi_keyring_providers:
+  neuralwatt: neuralwatt
+  openai: openai
+  opencode: opencode
+  opencode-go: opencode
+  openrouter: openrouter
+  synthetic: synthetic
+  typesafe: typesafeai
+  zai: zai
+
 # Bun packages to install globally
 bun_tools:
-  - "@earendil-works/pi-coding-agent@latest"
-  - "@openai/codex@latest"
   - "@let-it-cook/cli"
   - happy-coder
   - skills
+
+# Omarchy ships Pi
+mac_bun_tools:
+  - "@earendil-works/pi-coding-agent@latest"
 
 # Bun packages to remove globally when present
 bun_retired_tools:
   # Old pi package name; its `pi` binary shadows the @earendil-works one
   - "@mariozechner/pi-coding-agent"
+  # Codex comes from Homebrew on macOS and pacman on Omarchy
+  - "@openai/codex"
 
 # Agent skills to install globally via skills CLI
 agent_skills:
@@ -70,8 +112,6 @@ mcp_servers:
   - name: grep_app
     transport: http
     url: "https://mcp.grep.app"
-
-fedora_mcp_servers: []
 
 mac_mcp_servers:
   # - name: honeycomb

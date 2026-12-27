@@ -17,11 +17,21 @@
     - fonts
     - herdr
 
+- name: Install Hack Nerd Font in Omarchy
+  become: true
+  community.general.pacman:
+    name: "{{ omarchy_font_package }}"
+    state: present
+  when: ansible_facts.distribution == 'Archlinux'
+  tags:
+    - fonts
+
 - name: Download Font
   ansible.builtin.include_tasks: "nerdfonts.yml"
   loop: "{{ fonts }}"
   loop_control:
     loop_var: font
+  when: ansible_facts.distribution != 'Archlinux'
   tags:
     - fonts
 

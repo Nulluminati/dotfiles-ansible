@@ -1,0 +1,5 @@
+# theme-files/ holds the real themes. .config/omarchy/themes links to them, so
+# each theme lands in the home directory as one folder link. Omarchy copies
+# themes with cp -r, which would break links to the single files.
+^/theme-files
+^/\.stow-local-ignore

@@ -6,3 +6,8 @@
 - name: Install stow in macOS
   ansible.builtin.import_tasks: mac.yml
   when: ansible_facts.distribution == "MacOSX"
+
+# Omarchy is Arch based, and Ansible reports its distribution as Archlinux.
+- name: Install stow in Omarchy
+  ansible.builtin.import_tasks: omarchy.yml
+  when: ansible_facts.distribution == "Archlinux"
