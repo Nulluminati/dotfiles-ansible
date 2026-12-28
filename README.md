@@ -37,7 +37,6 @@ Terminal
 - Yazi
 
 Editors
-- Neovim
 - Sublime Text (macOS)
 
 AI tooling

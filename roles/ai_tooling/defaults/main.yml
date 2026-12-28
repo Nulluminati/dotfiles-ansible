@@ -2,6 +2,9 @@
 herdr_extensions_dir: "{{ ansible_facts.env.HOME }}/{{ (ansible_facts.distribution == 'MacOSX') | ternary('personal', 'Projects') }}/herdr-extensions"
 herdboard_dir: "{{ ansible_facts.env.HOME }}/{{ (ansible_facts.distribution == 'MacOSX') | ternary('personal', 'Projects') }}/herdboard"
 
+# Pi loads its extensions from this clone (packages in ~/.pi/agent/settings.json)
+pi_extensions_dir: "{{ ansible_facts.env.HOME }}/{{ (ansible_facts.distribution == 'MacOSX') | ternary('personal', 'Projects') }}/pi-extensions"
+
 # Local clones that the Herdr plugins and the herdboard CLI run from
 herdr_repos:
   - repo: https://github.com/Nulluminati/herdr-extensions.git

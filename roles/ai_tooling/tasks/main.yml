@@ -177,6 +177,28 @@
     - skills
 
 # Pi comes from Omarchy itself, or from mac_bun_tools on macOS.
+- name: Clone the Pi extensions
+  ansible.builtin.git:
+    repo: https://github.com/Nulluminati/pi-extensions.git
+    dest: "{{ pi_extensions_dir }}"
+    version: main
+    update: false
+  tags:
+    - install
+    - pi
+
+# The repo has an npm lockfile. bun reads it but also writes its own, so remove
+# that one to keep the clone clean.
+- name: Install the Pi extension dependencies
+  ansible.builtin.shell:
+    cmd: "{{ bun_bin }} install --no-save && rm -f bun.lock"
+    chdir: "{{ pi_extensions_dir }}"
+    creates: "{{ pi_extensions_dir }}/node_modules"
+  when: not ansible_check_mode
+  tags:
+    - install
+    - pi
+
 - name: Set up Pi API keys
   ansible.builtin.import_tasks: pi_keys.yml
   tags:

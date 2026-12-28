@@ -1,0 +1,5 @@
+{
+  "provider": "virtual-models",
+  "model": "glm-flash-fallback",
+  "thinkingLevel": "medium"
+}
