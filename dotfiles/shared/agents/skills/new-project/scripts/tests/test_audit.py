@@ -2,9 +2,11 @@
 
 import importlib.util
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 TEMPLATES = SCRIPTS.parent / "templates"
@@ -289,6 +291,34 @@ class FilesTest(unittest.TestCase):
             messages(audit.check_rust_ci(ci)),
             ["ci.yml does not run 'cargo test'"],
         )
+
+
+class UnavailableRulesetsTest(unittest.TestCase):
+    PLAN_ERROR = "gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)"
+
+    def audit_with_rulesets_error(self, error):
+        def run(command, **kwargs):
+            path = command[-1]
+            if path.endswith("/rulesets"):
+                return subprocess.CompletedProcess(command, 1, stdout="", stderr=error)
+            body = [] if "/releases" in path else GOOD_REPO
+            return subprocess.CompletedProcess(command, 0, stdout=json.dumps(body), stderr="")
+
+        with tempfile.TemporaryDirectory() as root, mock.patch.object(audit.subprocess, "run", run):
+            return audit.audit(Path(root), "owner/name")
+
+    def test_plan_without_rulesets_is_one_failure_and_the_audit_continues(self):
+        findings = self.audit_with_rulesets_error(self.PLAN_ERROR)
+        self.assertEqual(
+            [(f.level, f.message) for f in findings if f.area == "ruleset"],
+            [("FAIL", "rulesets are unavailable: the GitHub plan does not include them for a private repository")],
+        )
+        self.assertIn(".github/workflows/ci.yml is missing", messages(findings))
+        self.assertIn("README.md is missing", messages(findings))
+
+    def test_other_errors_still_stop_the_audit(self):
+        with self.assertRaisesRegex(RuntimeError, "Resource not accessible"):
+            self.audit_with_rulesets_error("gh: Resource not accessible by personal access token (HTTP 403)")
 
 
 if __name__ == "__main__":

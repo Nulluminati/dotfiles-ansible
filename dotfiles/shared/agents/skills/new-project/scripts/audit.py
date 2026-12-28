@@ -27,6 +27,7 @@ import yaml
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 GITLEAKS_JOB = "Secret scan (gitleaks)"
 ADMIN_BYPASS = {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}
+PLAN_LIMIT_ERROR = "make this repository public to enable this feature"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -297,6 +298,18 @@ def gh_api(path):
     return json.loads(result.stdout)
 
 
+def fetch_rulesets(repo_name):
+    """The full rulesets by name, or None when the GitHub plan has no rulesets for this private repository."""
+    try:
+        summaries = gh_api(f"repos/{repo_name}/rulesets")
+    except RuntimeError as error:
+        # Other 403 errors, such as a token without access, must still stop the audit.
+        if PLAN_LIMIT_ERROR in str(error):
+            return None
+        raise
+    return {r["name"]: gh_api(f"repos/{repo_name}/rulesets/{r['id']}") for r in summaries}
+
+
 def origin_repo(root):
     url = subprocess.run(
         ["git", "-C", str(root), "remote", "get-url", "origin"], capture_output=True, text=True, check=True
@@ -314,16 +327,19 @@ def read(root, name):
 
 def audit(root, repo_name):
     repo = gh_api(f"repos/{repo_name}")
-    rulesets = {r["name"]: r for r in gh_api(f"repos/{repo_name}/rulesets")}
-    full = {name: gh_api(f"repos/{repo_name}/rulesets/{r['id']}") for name, r in rulesets.items()}
+    rulesets = fetch_rulesets(repo_name)
     releases = gh_api(f"repos/{repo_name}/releases?per_page=1")
     publishes = bool(releases) or (root / ".github/workflows/release.yml").exists()
     ecosystems = detect_ecosystems(root)
     ci = read(root, ".github/workflows/ci.yml")
 
     findings = check_repo_settings(repo)
-    findings += check_main_ruleset(full.get("main"))
-    findings += check_release_ruleset(full.get("release tags"), publishes)
+    if rulesets is None:
+        message = "rulesets are unavailable: the GitHub plan does not include them for a private repository"
+        findings.append(fail("ruleset", message))
+    else:
+        findings += check_main_ruleset(rulesets.get("main"))
+        findings += check_release_ruleset(rulesets.get("release tags"), publishes)
     findings += check_ci(ci)
     findings += check_dependabot(read(root, ".github/dependabot.yml"), ecosystems)
     findings += check_files(root, ecosystems, publishes)

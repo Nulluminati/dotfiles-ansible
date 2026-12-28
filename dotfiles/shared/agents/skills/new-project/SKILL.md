@@ -66,6 +66,7 @@ SKILL_DIR/scripts/audit.py <path> --repo <owner>/<name>
 - The script needs `uv` and an authenticated `gh`. It reads the GitHub API and the files in `<path>`. It changes nothing.
 - Check out an up-to-date `main` in `<path>` first. The script reads the working tree, not `origin/main`.
 - FAIL is a difference from the standard. WARN is a recommended file that is missing. The exit status is 1 when there is a FAIL line.
+- "rulesets are unavailable" means that the GitHub plan has no rulesets for a private repo. Only a public repo or a paid plan fixes it. Tell the user, and do not change the visibility yourself.
 - The audit does not check everything in this skill: it does not read the README content, docs quality, or the `.gitignore` entries. Read those yourself when you bring a repo up to standard.
 
 Report the result per repo. For each FAIL line, say which step or reference section fixes it. When an open herdboard card already covers a difference, name the card instead of a new fix. Do not file cards or change the repo unless the user asks.
