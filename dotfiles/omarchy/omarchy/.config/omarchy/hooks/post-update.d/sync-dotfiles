@@ -1,0 +1,16 @@
+#!/bin/bash
+# An Omarchy update can swap a linked config for a changed file. Copy such a
+# change into the dotfiles repo, where git shows it, and restore the link.
+# Nothing is committed.
+set -euo pipefail
+
+here=$(dirname "$(realpath "${BASH_SOURCE[0]}")")
+packages=$(realpath "$here/../../../../..")
+repo=$(realpath "$packages/../..")
+
+result=$("$repo/roles/stow/files/replace_defaults.sh" --adopt "$packages" "$HOME")
+changed=$(grep -E '^(changed|conflict):' <<<"$result") || exit 0
+
+echo "Omarchy changed configs that are in the dotfiles. Review them with: git -C $repo diff"
+echo "$changed"
+omarchy-notification-send -u low "Dotfiles changed" "Omarchy updated configs in the dotfiles repo. Review them with git diff." || true

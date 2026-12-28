@@ -18,7 +18,7 @@
     - dotfiles
 
 # Dry runs list the files; real runs replace them.
-- name: Replace Omarchy default configs with links to the dotfiles
+- name: Overwrite existing configs with links to the dotfiles
   ansible.builtin.command: >-
     {{ role_path }}/files/replace_defaults.sh {{ ansible_check_mode | ternary('--dry-run', '') }}
     dotfiles/omarchy {{ ansible_facts.env.HOME }}

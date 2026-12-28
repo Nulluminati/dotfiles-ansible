@@ -81,6 +81,8 @@ Dotfiles are symlinked via GNU Stow, but **managed through Ansible** (not run ma
 2. Auto-discovers all directories under `dotfiles/omarchy/` or `dotfiles/mac/`
 3. Runs `stow -t ~ <package>` for each directory automatically
 
-On Omarchy the role first runs `roles/stow/files/replace_defaults.sh`, which swaps Omarchy's default config files for links. It leaves any file with lines the repo lacks, and Stow then stops and names it.
+On Omarchy the role first runs `roles/stow/files/replace_defaults.sh`, which overwrites any real file in the way with a link, so the repo always wins. Copy a change into the repo before a run if you want to keep it. It leaves a real folder that differs from the package, and Stow then stops and names it.
+
+An Omarchy update can also swap a link for a changed file. The after-update hook `sync-dotfiles` (in the `omarchy` package) copies such a change into the repo and restores the link, so review `git diff` after `omarchy update`. It never commits.
 
 This means adding a new dotfile package only requires creating the directory - Ansible will stow it on the next run.
