@@ -141,11 +141,11 @@ When working on a new project or adding significant functionality:
 
 ## Platform-specific guidance
 
-### Fedora (primary)
-- Use `dnf` for package management, not yum or apt
+### Omarchy (primary)
+- Use `pacman` for packages, and `yay` only for the AUR
+- Prefer `omarchy` commands over editing system files by hand
+- Never edit `/usr/share/omarchy`; updates overwrite it
 - Prefer systemd-native solutions over alternative service managers
-- Use SELinux-aware commands; don't disable SELinux without permission
-- Check for RPM alternatives before installing from source
 
 ### macOS (secondary)
 - Use Homebrew for package management

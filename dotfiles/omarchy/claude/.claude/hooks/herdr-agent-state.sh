@@ -1,0 +1,1 @@
+../../../../shared/claude/hooks/herdr-agent-state.sh
