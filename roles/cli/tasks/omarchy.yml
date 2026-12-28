@@ -28,6 +28,41 @@
   tags:
     - debloat
 
+# The themes belong to Omarchy's own packages, so pacman would put them back
+# with each update. NoExtract tells it to leave them out.
+- name: Tell pacman to leave out the removed Omarchy themes
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/pacman.d/removed-themes.conf
+    content: |
+      # Written by the dotfiles playbook. Change omarchy_removed_themes there.
+      {% for theme in omarchy_removed_themes %}
+      NoExtract = usr/share/omarchy/themes/{{ theme }}/*
+      {% endfor %}
+    mode: "0644"
+  tags:
+    - debloat
+
+# `omarchy refresh pacman` rewrites pacman.conf. The pre-refresh-pacman hook in
+# the omarchy dotfiles package puts this line back.
+- name: Include the removed themes in the pacman config
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/pacman.conf
+    line: Include = /etc/pacman.d/removed-themes.conf
+    insertafter: '^\[options\]'
+  tags:
+    - debloat
+
+- name: Remove Omarchy themes
+  become: true
+  ansible.builtin.file:
+    path: "/usr/share/omarchy/themes/{{ item }}"
+    state: absent
+  loop: "{{ omarchy_removed_themes }}"
+  tags:
+    - debloat
+
 # Default apps
 - name: Read the default apps
   ansible.builtin.command: omarchy default {{ item.key }}

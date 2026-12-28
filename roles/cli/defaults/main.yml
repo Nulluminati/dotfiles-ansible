@@ -131,6 +131,20 @@ omarchy_removed_web_apps:
   - YouTube
   - Zoom
 
+# Themes Omarchy ships that this setup does not use. To get one back, delete it
+# here, run the playbook, then reinstall omarchy and omarchy-themes-backgrounds.
+# Keep tokyo-night: Omarchy falls back to it.
+omarchy_removed_themes:
+  # Light themes
+  - catppuccin-latte
+  - flexoki-light
+  - lupine
+  - rose-pine
+  - white
+  # Dark themes
+  - jade-horse
+  - ristretto
+
 # Default apps on Omarchy, set with `omarchy default <kind> <app>`
 omarchy_default_apps:
   browser: firefox

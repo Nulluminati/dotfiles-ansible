@@ -1,0 +1,11 @@
+#!/bin/bash
+# `omarchy refresh pacman` has just replaced pacman.conf and is about to
+# upgrade. Put back the line that keeps the removed themes away. The playbook
+# writes the list.
+set -euo pipefail
+
+conf=${PACMAN_CONF:-/etc/pacman.conf}
+list=/etc/pacman.d/removed-themes.conf
+
+[[ -f $list ]] || exit 0
+grep -qxF "Include = $list" "$conf" || sudo sed -i "/^\[options\]/a Include = $list" "$conf"
