@@ -29,9 +29,6 @@ window-padding-x = 10
 window-padding-y = 8
 window-padding-balance = true
 
-# Scrolling (matches Alacritty: history 10000, multiplier 3)
-scrollback-limit = 10000
-
 # Mouse behavior (matches Alacritty: hide when typing)
 mouse-hide-while-typing = false
 

@@ -6,10 +6,14 @@ font-family = "Hack Nerd Font Mono"
 font-style = Regular
 font-size = 9
 
+# Herdr sidebar agent logos (agent-icons plugin)
+font-codepoint-map = U+E1A0-U+E1BA=Herdr Agent Icons Max
+
 # Window
 window-theme = ghostty
-window-padding-x = 14
-window-padding-y = 14
+window-padding-x = 10
+window-padding-y = 8
+window-padding-balance = true
 confirm-close-surface=false
 resize-overlay = never
 gtk-toolbar-style = flat
@@ -33,6 +37,9 @@ keybind = super+control+shift+alt+arrow_down=resize_split:down,100
 keybind = super+control+shift+alt+arrow_up=resize_split:up,100
 keybind = super+control+shift+alt+arrow_left=resize_split:left,100
 keybind = super+control+shift+alt+arrow_right=resize_split:right,100
+
+# Copy selected text to the clipboard as well as the middle-click selection
+copy-on-select = both
 
 # Slowdown mouse scrolling
 mouse-scroll-multiplier = 0.95
