@@ -9,6 +9,7 @@
       - -g
       - hunkdiff
     creates: "{{ hunk_bin }}"
+  environment: "{{ bun_global_env }}"
   when: ansible_facts.distribution != "Archlinux"
 
 - name: Check the Hunk executable

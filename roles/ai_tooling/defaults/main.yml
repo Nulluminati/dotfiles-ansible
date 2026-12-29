@@ -52,7 +52,10 @@ herdr_plugins:
 
 # Omarchy installs bun and Hunk with pacman. macOS installs bun from bun.sh and
 # Hunk with bun. Global bun packages go to ~/.bun/bin on both.
-bun_global_bin: "{{ ansible_facts.env.HOME }}/.bun/bin"
+# bun_global_env keeps them there, because bun follows XDG_CACHE_HOME without it.
+bun_global_env:
+  BUN_INSTALL: "{{ ansible_facts.env.HOME }}/.bun"
+bun_global_bin: "{{ bun_global_env.BUN_INSTALL }}/bin"
 bun_bin: "{{ (ansible_facts.distribution == 'Archlinux') | ternary('/usr/bin/bun', bun_global_bin + '/bun') }}"
 hunk_bin: "{{ (ansible_facts.distribution == 'Archlinux') | ternary('/usr/bin/hunk', bun_global_bin + '/hunk') }}"
 skills_bin: "{{ bun_global_bin }}/skills"

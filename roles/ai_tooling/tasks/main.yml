@@ -93,6 +93,7 @@
       - remove
       - -g
       - "{{ item }}"
+  environment: "{{ bun_global_env }}"
   loop: "{{ bun_retired_tools }}"
   when:
     - bun_global_package.content is defined
@@ -104,6 +105,7 @@
 - name: Install bun tools
   ansible.builtin.shell:
     cmd: "{{ bun_bin }} install -g {{ item }}"
+  environment: "{{ bun_global_env }}"
   loop: "{{ bun_tools + ((ansible_facts.distribution == 'MacOSX') | ternary(mac_bun_tools, [])) }}"
   tags:
     - bun_tools

@@ -81,6 +81,7 @@ omarchy_packages:
   - gitleaks
   - keepassxc
   - kubectl
+  - npm # Builds the Hunk plugin for Herdr
   - pre-commit
   - sops
   - yamllint
