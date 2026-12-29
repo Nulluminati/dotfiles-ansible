@@ -87,16 +87,6 @@
 - name: Setup Fish Shell
   ansible.builtin.import_tasks: fish.yml
 
-# Bun packages. bun itself comes from pacman; its global packages still go to
-# ~/.bun/bin.
-- name: Install bun packages
-  ansible.builtin.command:
-    cmd: "/usr/bin/bun install -g {{ item }}"
-    creates: "~/.bun/bin/{{ item | regex_replace('-cli@.*$', '') }}"
-  loop: "{{ bun_packages }}"
-  tags:
-    - bun
-
 # GitHub CLI extensions. gh installs them only after `gh auth login`.
 - name: Check the GitHub CLI login
   ansible.builtin.command: gh auth status

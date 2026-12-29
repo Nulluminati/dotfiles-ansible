@@ -154,14 +154,6 @@
   tags:
     - bun
 
-- name: Install bun packages
-  ansible.builtin.shell:
-    cmd: "~/.bun/bin/bun install -g {{ item }}"
-    creates: "~/.bun/bin/{{ item.split('/')[-1] | replace('@', '') }}"
-  loop: "{{ bun_packages }}"
-  tags:
-    - bun
-
 # Github CLI Extensions
 - name: Install gh extensions
   ansible.builtin.shell: gh extension install {{ item }}

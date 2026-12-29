@@ -66,8 +66,8 @@ cli_dnf_packages:
   - zoxide
 
 # Packages to install on Omarchy, on top of the ones Omarchy ships
+# Helm, OpenTofu and Terraform come from the mise.toml of the homelab repo.
 omarchy_packages:
-  - age
   - ansible-lint
   - aws-cli-v2
   - bun
@@ -79,17 +79,10 @@ omarchy_packages:
   - git-delta
   - github-cli
   - gitleaks
-  - go
-  - helm
-  - htop
   - keepassxc
   - kubectl
-  - opentofu
   - pre-commit
-  - rust
   - sops
-  - terraform
-  - tig
   - yamllint
   - yazi
 
@@ -169,11 +162,6 @@ fedora_fish_plugins:
 node_versions:
   - 18.16.0
   - latest
-
-# Bun packages to install globally
-bun_packages:
-  - gatsby-cli@5.11.0
-  - resume-cli@3.0.8
 
 # GitHub CLI extensions to install
 gh_extensions:

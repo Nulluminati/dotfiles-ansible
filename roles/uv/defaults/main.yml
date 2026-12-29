@@ -3,8 +3,6 @@ add_python_versions:
   - 3.12
 
 packages:
-  - virtualfish                           # https://github.com/justinmayer/virtualfish
-  - basedpyright                          # https://github.com/DetachHead/basedpyright
   - b2                                    # https://github.com/Backblaze/B2_Command_Line_Tool
 
 fedora_packages:
@@ -13,5 +11,6 @@ fedora_packages:
 
 # Omarchy ships yt-dlp and tldr
 mac_packages:
+  - basedpyright                          # https://github.com/DetachHead/basedpyright
   - yt-dlp                                # https://github.com/yt-dlp/yt-dlp
   - tldr                                  # https://github.com/tldr-pages/tldr

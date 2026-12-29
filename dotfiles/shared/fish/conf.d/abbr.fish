@@ -9,7 +9,8 @@ if status is-interactive
     abbr --add projects '~/Projects/'
     abbr --add symlink 'ln -s'
     abbr --add tkill 'tmux kill-session -t'
-    abbr --add top 'htop'
+    # Omarchy ships btop
+    type -q btop; and abbr --add top 'btop'; or abbr --add top 'htop'
     abbr --add vi 'nvim'
     abbr --add vim 'nvim'
 end

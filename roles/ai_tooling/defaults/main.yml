@@ -83,8 +83,6 @@ pi_keyring_providers:
 
 # Bun packages to install globally
 bun_tools:
-  - "@let-it-cook/cli"
-  - happy-coder
   - skills
 
 # Omarchy ships Pi
