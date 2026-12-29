@@ -21,6 +21,13 @@
   ansible.builtin.shell: modprobe -r dell_smm_hwmon; modprobe dell_smm_hwmon
   when: fan_driver is changed
 
+- name: Check if the fan curve was turned off from the Omarchy menu
+  ansible.builtin.command: systemctl is-enabled dell-fan-curve
+  register: fan_curve_enabled
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
 - name: Copy the fan curve files
   become: true
   ansible.builtin.copy:
@@ -42,3 +49,4 @@
     enabled: true
     state: "{{ (fan_driver is changed or fan_curve_files is changed) | ternary('restarted', 'started') }}"
     daemon_reload: true
+  when: fan_curve_enabled.stdout != "disabled"
