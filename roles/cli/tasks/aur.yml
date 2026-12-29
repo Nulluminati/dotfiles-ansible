@@ -1,0 +1,60 @@
+---
+# Packages from the Arch User Repository (AUR). makepkg must not run as root,
+# and yay cannot ask for a password here, so build as the user and let pacman
+# install the result with its dependencies.
+- name: Find the missing AUR packages
+  ansible.builtin.command: pacman -T {{ omarchy_aur_packages | join(' ') }}
+  register: aur_missing
+  changed_when: false
+  failed_when: aur_missing.rc not in [0, 127]
+  check_mode: false
+
+- name: Build and install the missing AUR packages
+  when: aur_missing.stdout_lines | length > 0
+  block:
+    - name: Install the packages the AUR builds need
+      become: true
+      community.general.pacman:
+        name: "{{ omarchy_aur_build_packages }}"
+        state: present
+
+    - name: Create the AUR build directory
+      ansible.builtin.tempfile:
+        state: directory
+        path: /var/tmp
+        prefix: aur-
+      register: aur_build_dir
+
+    - name: Build the AUR packages
+      ansible.builtin.shell:
+        cmd: |
+          set -e
+          git clone --depth 1 https://aur.archlinux.org/{{ item }}.git
+          cd {{ item }}
+          makepkg --nodeps --noconfirm
+        chdir: "{{ aur_build_dir.path }}"
+      environment:
+        PKGDEST: "{{ aur_build_dir.path }}"
+      loop: "{{ aur_missing.stdout_lines }}"
+
+    - name: Find the built packages
+      ansible.builtin.find:
+        paths: "{{ aur_build_dir.path }}"
+        patterns: "*.pkg.tar.*"
+        excludes: "*-debug-*"
+      register: aur_built
+      when: aur_build_dir.path is defined
+
+    # One transaction, because displaylink needs evdi-dkms
+    - name: Install the built packages
+      become: true
+      community.general.pacman:
+        name: "{{ aur_built.files | map(attribute='path') | list }}"
+        state: present
+      when: aur_built.files | default([]) | length > 0
+
+    - name: Remove the AUR build directory
+      ansible.builtin.file:
+        path: "{{ aur_build_dir.path }}"
+        state: absent
+      when: aur_build_dir.path is defined

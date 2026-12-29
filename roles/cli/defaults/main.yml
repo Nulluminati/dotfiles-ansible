@@ -79,13 +79,27 @@ omarchy_packages:
   - git-delta
   - github-cli
   - gitleaks
+  - godot
   - keepassxc
   - kubectl
+  - libappindicator # Tray icon of Dropbox
   - npm # Builds the Hunk plugin for Herdr
   - pre-commit
+  - python-gpgme # Lets Dropbox check the signature of its updates
   - sops
   - yamllint
   - yazi
+
+# Packages to build from the Arch User Repository (AUR) on Omarchy
+omarchy_aur_packages:
+  - displaylink # Driver for the USB dock
+  - evdi-dkms # Kernel module that displaylink needs
+  - orca-slicer-bin
+
+# Packages that building the AUR packages needs
+omarchy_aur_build_packages:
+  - pybind11
+  - python-setuptools
 
 # Packages Omarchy ships that this setup does not use. Removing one also
 # removes the dependencies nothing else needs. fcitx5 itself stays: Omarchy

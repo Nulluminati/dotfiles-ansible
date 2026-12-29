@@ -70,7 +70,7 @@ ansible-playbook bootstrap.yml -i hosts --check --tags "cli" --ask-become-pass
 
 ### Homelab toolchain
 
-The `cli` role installs `sops` and `age` on Omarchy, which already ships `mise`.
+The `cli` role installs `sops` on Omarchy, which already ships `mise`.
 
 The homelab repo pins its own tools in `mise.toml`. Fish activates `mise` on start, so the pinned tools are on PATH in every Fish shell. Install them for the homelab repo by hand:
 

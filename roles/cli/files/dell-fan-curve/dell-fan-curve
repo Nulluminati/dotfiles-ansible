@@ -1,0 +1,170 @@
+#!/usr/bin/python3 -I
+"""Fan curve for the Dell OptiPlex Micro 7010, using the patched dell-smm-hwmon.
+
+The hardware only offers "full speed" and "BIOS automatic", so speeds in between
+are held by switching between the two around a target rpm. The low and off levels
+are never used. Every way out returns the fan to the BIOS.
+"""
+import collections, glob, os, signal, socket, sys, time
+
+BAND = 100          # rpm either side of the target before switching
+CONF = "/etc/dell-fan-curve.conf"
+UNSUPPORTED = 3     # exit status: the stock driver is loaded, do not retry
+
+
+def load(path):
+    conf = {"CURVE": "65:2000 72:2500 78:3000 84:3500 88:max", "RELEASE": "4", "AVERAGE": "6", "EMERGENCY": "93"}
+    with open(path) as f:
+        for line in f:
+            line = line.split("#")[0].strip()
+            if line:
+                key, _, value = line.partition("=")
+                if key.strip() not in conf:
+                    raise ValueError(f"unknown setting {key.strip()!r}")
+                conf[key.strip()] = value.strip()
+    curve = []
+    for point in conf["CURVE"].split():
+        temp, rpm = point.split(":")
+        curve.append((float(temp), None if rpm == "max" else int(rpm)))
+    temps = [t for t, _ in curve]
+    speeds = [r for _, r in curve if r is not None]
+    if len(curve) < 2 or temps != sorted(set(temps)) or speeds != sorted(speeds):
+        raise ValueError("CURVE needs two or more points, rising in temperature and speed")
+    if curve[-1][1] is not None or None in [r for _, r in curve[:-1]]:
+        raise ValueError("CURVE must end with max, and only there")
+    if temps[-1] > 92 or not all(1500 <= r <= 3800 for r in speeds):
+        raise ValueError("max must start by 92C and speeds must be 1500-3800 rpm")
+    release, average, emergency = float(conf["RELEASE"]), float(conf["AVERAGE"]), float(conf["EMERGENCY"])
+    if not (1 <= release <= 20 and 1 <= average <= 20 and 80 <= emergency <= 95):
+        raise ValueError("RELEASE 1-20, AVERAGE 1-20 and EMERGENCY 80-95 are the allowed ranges")
+    return curve, release, average, emergency
+
+
+def target(curve, temp):
+    """Fan target for a temperature: 0 for BIOS, None for full speed, else rpm."""
+    if temp < curve[0][0]:
+        return 0
+    for (t0, r0), (t1, r1) in zip(curve, curve[1:]):
+        if temp < t1:
+            return r0 if r1 is None else round(r0 + (r1 - r0) * (temp - t0) / (t1 - t0))
+    return None
+
+
+def find(base, name):
+    for path in glob.glob(base + "/hwmon*/name"):
+        with open(path) as f:
+            if f.read().strip() == name:
+                return os.path.dirname(path)
+    return None
+
+
+def read(path):
+    with open(path) as f:
+        return int(f.read())
+
+
+def write(path, value):
+    with open(path, "w") as f:
+        f.write(str(value))
+
+
+def notify(message):
+    address = os.environ.get("NOTIFY_SOCKET")
+    if address:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as s:
+            s.sendto(message.encode(), "\0" + address[1:] if address[0] == "@" else address)
+
+
+def restore(base):
+    fan = find(base, "dell_smm")
+    if not fan:
+        return
+    for attempt in range(3):
+        try:
+            return write(fan + "/pwm1_enable", 2)
+        except OSError as error:
+            print("returning to BIOS control failed:", error, flush=True)
+            time.sleep(0.5)
+
+
+def run(base, conf):
+    curve, release, average, emergency = load(conf)
+    for _ in range(60):
+        fan, cpu = find(base, "dell_smm"), find(base, "coretemp")
+        if fan and cpu:
+            break
+        time.sleep(0.5)
+    else:
+        print("fan or temperature sensor not found", flush=True)
+        return UNSUPPORTED
+    try:
+        write(fan + "/pwm1_enable", 2)
+    except OSError:
+        print("this driver cannot control the fan (stock driver loaded?), leaving it to the BIOS", flush=True)
+        return UNSUPPORTED
+
+    def stop(*_):
+        raise SystemExit(0)
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+
+    readings = collections.deque()
+    active = full = high = False
+    sent = 0.0
+    zone = None
+    notify("READY=1")
+    try:
+        while True:
+            now = time.monotonic()
+            temp = read(cpu + "/temp1_input") / 1000
+            readings.append((now, temp))
+            while now - readings[0][0] > average:
+                readings.popleft()
+            mean = sum(t for _, t in readings) / len(readings)
+
+            # Curve on at its first point, off again RELEASE degrees below it.
+            active = mean >= curve[0][0] or temp >= emergency or (active and mean >= curve[0][0] - release)
+            # Full speed likewise holds until 3 degrees below its own point.
+            full = active and (temp >= emergency or mean >= curve[-1][0] or (full and mean >= curve[-1][0] - 3))
+            goal = None if full else (target(curve, max(mean, curve[0][0])) if active else 0)
+
+            want = high
+            rpm = read(fan + "/fan1_input") if active or high else 0
+            if goal == 0:
+                want = False
+            elif goal is None or rpm < goal - BAND:
+                want = True
+            elif rpm > goal + BAND:
+                want = False
+            # Repeat a command the fan has not followed, such as after resume.
+            stale = now - sent > 8 and ((high and rpm < 3500) or (active and not high and rpm > (goal or 0) + 400))
+            if want != high or stale:
+                if want:
+                    write(fan + "/pwm1_enable", 1)
+                    write(fan + "/pwm1", 255)
+                else:
+                    write(fan + "/pwm1_enable", 2)
+                high, sent = want, now
+
+            name = "BIOS control" if goal == 0 else "full speed" if goal is None else "curve"
+            if name != zone:
+                print(f"{name}: CPU {mean:.0f}C" + (f", target {goal} rpm" if goal else ""), flush=True)
+                zone = name
+            notify(f"WATCHDOG=1\nSTATUS={name}, CPU {mean:.0f}C, fan {rpm or 'automatic'}, target {goal if goal else 'none'}")
+            time.sleep(0.5 if active else 1)
+    finally:
+        restore(base)
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    base = args[args.index("--hwmon") + 1] if "--hwmon" in args else "/sys/class/hwmon"
+    conf = args[args.index("--config") + 1] if "--config" in args else CONF
+    if "--restore" in args:
+        restore(base)
+    elif "--check" in args:
+        curve = load(conf)[0]
+        for t in range(60, 92, 2):
+            print(f"{t}C", {0: "BIOS", None: "max"}.get(target(curve, t), target(curve, t)))
+    else:
+        sys.exit(run(base, conf))

@@ -10,6 +10,18 @@
   tags:
     - packages
 
+- name: Install AUR packages
+  ansible.builtin.import_tasks: aur.yml
+  tags:
+    - packages
+    - aur
+
+- name: Set up the fan curve of the Dell OptiPlex Micro 7010
+  ansible.builtin.import_tasks: fan_curve.yml
+  when: ansible_facts.product_name == "OptiPlex Micro 7010"
+  tags:
+    - fan_curve
+
 - name: Remove Omarchy packages this setup does not use
   become: true
   community.general.pacman:

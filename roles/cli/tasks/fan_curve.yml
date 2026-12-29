@@ -1,0 +1,44 @@
+---
+# Fan curve for the Dell OptiPlex Micro 7010. The stock dell-smm-hwmon driver
+# cannot control the fan of this model, so DKMS builds a patched copy.
+- name: Copy the fan driver source
+  become: true
+  ansible.builtin.copy:
+    src: dell-fan-curve/driver/
+    dest: /usr/src/dell-smm-micro7010-1.0/
+    mode: "0644"
+    directory_mode: "0755"
+
+- name: Build and install the fan driver
+  become: true
+  ansible.builtin.command:
+    cmd: dkms install dell-smm-micro7010/1.0
+    creates: /var/lib/dkms/dell-smm-micro7010/1.0
+  register: fan_driver
+
+- name: Load the patched fan driver
+  become: true
+  ansible.builtin.shell: modprobe -r dell_smm_hwmon; modprobe dell_smm_hwmon
+  when: fan_driver is changed
+
+- name: Copy the fan curve files
+  become: true
+  ansible.builtin.copy:
+    src: "dell-fan-curve/{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { src: dell-fan-curve, dest: /usr/local/bin/dell-fan-curve, mode: "0755" }
+    - { src: dell-fan-curve.conf, dest: /etc/dell-fan-curve.conf, mode: "0644" }
+    - { src: dell-fan-curve.service, dest: /etc/systemd/system/dell-fan-curve.service, mode: "0644" }
+  loop_control:
+    label: "{{ item.dest }}"
+  register: fan_curve_files
+
+- name: Start the fan curve service
+  become: true
+  ansible.builtin.systemd_service:
+    name: dell-fan-curve
+    enabled: true
+    state: "{{ (fan_driver is changed or fan_curve_files is changed) | ternary('restarted', 'started') }}"
+    daemon_reload: true
