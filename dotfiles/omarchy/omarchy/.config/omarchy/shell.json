@@ -96,7 +96,7 @@
     "position": "top"
   },
   "dock": {
-    "background": "glassy",
+    "background": "auto",
     "pinned": [
       "folio",
       "firefox",
