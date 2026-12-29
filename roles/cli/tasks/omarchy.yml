@@ -39,6 +39,8 @@
       {% for theme in omarchy_removed_themes %}
       NoExtract = usr/share/omarchy/themes/{{ theme }}/*
       {% endfor %}
+      # Videos that play before a wallpaper
+      NoExtract = usr/share/omarchy/themes/*/backgrounds/intros/*
     mode: "0644"
   tags:
     - debloat
@@ -60,6 +62,31 @@
     path: "/usr/share/omarchy/themes/{{ item }}"
     state: absent
   loop: "{{ omarchy_removed_themes }}"
+  tags:
+    - debloat
+
+# Each video has a still image with the same name, which stays. The state folder
+# holds a copy of the current theme.
+- name: Find the Omarchy wallpaper videos
+  ansible.builtin.find:
+    paths:
+      - /usr/share/omarchy/themes
+      - "{{ ansible_facts.env.HOME }}/.local/state/omarchy/current/theme/backgrounds"
+    patterns: intros
+    file_type: directory
+    recurse: true
+  register: omarchy_wallpaper_videos
+  tags:
+    - debloat
+
+- name: Remove the Omarchy wallpaper videos
+  become: true
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ omarchy_wallpaper_videos.files }}"
+  loop_control:
+    label: "{{ item.path }}"
   tags:
     - debloat
 

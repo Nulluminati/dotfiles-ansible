@@ -100,7 +100,8 @@ omarchy_removed_packages:
   - fcitx5-table-extra
   # Maple Mono font
   - maplemono-nf-cn-basic
-  # Animated wallpapers
+  # Looping wallpapers. The omarchy package needs omarchy-themes-intros, so
+  # tasks/omarchy.yml deletes the videos of that one.
   - omarchy-themes-loops
 
 # Web apps Omarchy ships that this setup does not use
