@@ -1,0 +1,6 @@
+---
+# Links to remove from the home directory on macOS, because their files are no
+# longer in this repo
+mac_retired_links:
+  - .config/fish/functions/firepass.fish
+  - .config/fish/functions/happy.fish

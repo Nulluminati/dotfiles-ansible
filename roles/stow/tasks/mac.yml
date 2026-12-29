@@ -39,6 +39,16 @@
     - stow
     - dotfiles
 
+# Links to files that are no longer in this repo
+- name: Remove retired dotfile links
+  ansible.builtin.file:
+    path: "{{ ansible_facts.env.HOME }}/{{ item }}"
+    state: absent
+  loop: "{{ mac_retired_links }}"
+  tags:
+    - stow
+    - dotfiles
+
 - name: Deploy dotfiles
   with_items: '{{ files.files }}'
   environment:

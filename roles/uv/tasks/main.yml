@@ -22,6 +22,31 @@
     - uv
     - tools
 
+- name: Install Omarchy uv tools
+  ansible.builtin.shell: uv tool install {{ item }}
+  loop: "{{ omarchy_uv_packages }}"
+  when: ansible_facts.distribution == "Archlinux"
+  tags:
+    - uv
+    - tools
+
+- name: List installed uv tools
+  ansible.builtin.command: uv tool list
+  register: uv_installed_tools
+  changed_when: false
+  check_mode: false
+  tags:
+    - uv
+    - tools
+
+- name: Remove retired uv tools
+  ansible.builtin.command: uv tool uninstall {{ item }}
+  loop: "{{ retired_packages }}"
+  when: uv_installed_tools.stdout is search('(?m)^' + item + ' v')
+  tags:
+    - uv
+    - tools
+
 - name: Install fedora uv tools
   ansible.builtin.shell: uv tool install {{ item }}
   loop: "{{ fedora_packages }}"

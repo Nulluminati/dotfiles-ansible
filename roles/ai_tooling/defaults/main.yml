@@ -98,6 +98,9 @@ bun_retired_tools:
   - "@mariozechner/pi-coding-agent"
   # Codex comes from Homebrew on macOS and pacman on Omarchy
   - "@openai/codex"
+  # No longer used
+  - "@let-it-cook/cli"
+  - happy-coder
 
 # Agent skills to install globally via skills CLI
 agent_skills:
