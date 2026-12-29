@@ -1,0 +1,63 @@
+#!/bin/bash
+# Choose how many monitors are on: 1 is the MSI, 2 adds the Dell on the HDMI
+# port, and 3 adds the LG on the DisplayLink dock.
+# A monitor that is off stays off while plugged in or showing another PC.
+# The choice survives reloads and reboots: Omarchy loads every file in
+# toggles/hypr.
+flag="$HOME/.local/state/omarchy/toggles/hypr/display-count.lua"
+hdmi=(HDMI-A-2)
+# All DVI-I outputs on this PC belong to the dock, and their numbers can swap,
+# so every one is covered.
+dock=(DVI-I-1 DVI-I-2 DVI-I-3 DVI-I-4)
+# Always off, as in monitors.lua: the Dell is plugged into the PC, not the dock.
+unused="desc:Mega System Technologies Inc MEC-O-3-H 0x00000001"
+
+rules() {
+  local output hdmi_off=false dock_off=false
+  if (( $1 < 2 )); then hdmi_off=true; fi
+  if (( $1 < 3 )); then dock_off=true; fi
+  for output in "${hdmi[@]}"; do
+    printf 'hl.monitor({ output = "%s", disabled = %s })\n' "$output" "$hdmi_off"
+  done
+  for output in "${dock[@]}"; do
+    printf 'hl.monitor({ output = "%s", disabled = %s })\n' "$output" "$dock_off"
+  done
+  printf 'hl.monitor({ output = "%s", disabled = true })\n' "$unused"
+}
+
+current() {
+  local count
+  count=$(sed -n 's/^-- display-count \([12]\)$/\1/p' "$flag" 2>/dev/null)
+  echo "${count:-3}"
+}
+
+# Applied live rather than with a reload, which would drop the MSI out of HDR
+# or 165Hz mode.
+set_count() {
+  local reply label
+  # Never turn off the other screens when the MSI shows no picture.
+  if (( $1 < 3 )) && ! hyprctl monitors -j | jq -e 'any(.[]; .model == "MPG271QX OLED")' >/dev/null; then
+    notify-send -u critical "Displays" "The MSI isn't active, so the other displays were left as they are"
+    exit 1
+  fi
+  reply=$(hyprctl eval "$(rules "$1")") && [[ $reply == ok ]] || { echo "Hyprland: $reply" >&2; exit 1; }
+  if (( $1 == 3 )); then
+    rm -f "$flag"
+  else
+    mkdir -p "${flag%/*}"
+    { echo "-- display-count $1"; echo "-- Written by ~/.local/bin/display-count. Delete this file to turn every display on."; rules "$1"; } >"$flag"
+  fi
+  case $1 in
+    1) label="MSI only" ;;
+    2) label="MSI and Dell" ;;
+    3) label="MSI, Dell and LG" ;;
+  esac
+  notify-send -t 3000 "Displays" "$label"
+}
+
+case ${1:-} in
+  1|2|3) set_count "$1" ;;
+  next) set_count $(( $(current) % 3 + 1 )) ;;
+  status) current ;;
+  *) echo "Usage: display-count 1|2|3|next|status" >&2; exit 1 ;;
+esac

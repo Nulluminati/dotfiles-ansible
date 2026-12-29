@@ -42,3 +42,7 @@ hl.monitor({ output = "DP-1", mode = "2560x1440@120", position = "auto", scale =
 
 -- Switch to HDR automatically while a fullscreen app shows HDR content.
 hl.config({ render = { cm_auto_hdr = 1 } })
+
+-- The Dell S2721DGF is plugged into the PC's HDMI port. The dock shows its own
+-- output for it as MEC-O-3-H, which stays off so the PC does not draw it too.
+hl.monitor({ output = "desc:Mega System Technologies Inc MEC-O-3-H 0x00000001", disabled = true })

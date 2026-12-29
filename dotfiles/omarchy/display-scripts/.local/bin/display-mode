@@ -14,7 +14,14 @@ restore_saved() {
   [[ $position =~ ^-?[0-9]+x-?[0-9]+$ && $scale =~ ^[0-9.]+$ ]] || { echo "Could not read the position of $output" >&2; exit 1; }
 }
 
+# Which of the three modes is on now.
+status() {
+  hyprctl monitors -j | jq -r --arg name "$output" '.[] | select(.name == $name) |
+    if .colorManagementPreset | startswith("hdr") then "hdr" elif .refreshRate > 150 then "165" else "120" end'
+}
+
 case ${1:-} in
+  status) status ;;
   120) hyprctl reload ;;
   hdr)
     restore_saved
@@ -28,5 +35,5 @@ case ${1:-} in
     choice=$(timeout 15 notify-send -t 15000 -A keep="Keep 165Hz" "Keep 165Hz?" "Click to keep it. Otherwise it returns to 120Hz in 15 seconds.")
     if [[ $choice == keep ]]; then trap - EXIT; fi
     ;;
-  *) echo "Usage: display-mode 120|hdr|165" >&2; exit 1 ;;
+  *) echo "Usage: display-mode 120|hdr|165|status" >&2; exit 1 ;;
 esac

@@ -29,10 +29,13 @@
   // fields are kept unless overridden.
   // "system.about": {"icon":"","label":"About","action":"omarchy-launch-or-focus-tui \"zsh -c 'fastfetch; read -k 1'\""},
 
-  "setup.display-mode": {"icon":"󰍹","label":"Display Mode"},
-  "setup.display-mode.all": {"icon":"󰍺","label":"All displays","action":"$HOME/.local/bin/dock-displays on","checked":"[ \"$($HOME/.local/bin/dock-displays status)\" = on ]"},
-  "setup.display-mode.msi": {"icon":"󰍹","label":"MSI only","action":"$HOME/.local/bin/dock-displays off","checked":"[ \"$($HOME/.local/bin/dock-displays status)\" = off ]"},
-  "setup.display-mode.120": {"icon":"󰍹","label":"120Hz 10-bit","action":"$HOME/.local/bin/display-mode 120"},
-  "setup.display-mode.hdr": {"icon":"󰍹","label":"120Hz HDR (always on)","action":"$HOME/.local/bin/display-mode hdr"},
-  "setup.display-mode.165": {"icon":"󰍹","label":"165Hz 8-bit","action":"$HOME/.local/bin/display-mode 165"},
+  "setup.displays": {"icon":"󰍺","label":"Displays","aliases":["displays"]},
+  "setup.displays.count": {"icon":"󰍺","label":"Monitors in Use"},
+  "setup.displays.count.one": {"icon":"󰍹","label":"MSI only","checked":"[ \"$($HOME/.local/bin/display-count status)\" = 1 ]","action":"$HOME/.local/bin/display-count 1"},
+  "setup.displays.count.two": {"icon":"󰍺","label":"MSI + Dell","checked":"[ \"$($HOME/.local/bin/display-count status)\" = 2 ]","action":"$HOME/.local/bin/display-count 2"},
+  "setup.displays.count.three": {"icon":"󰍺","label":"MSI + Dell + LG","checked":"[ \"$($HOME/.local/bin/display-count status)\" = 3 ]","action":"$HOME/.local/bin/display-count 3"},
+  "setup.displays.msi": {"icon":"󰍹","label":"MSI Mode"},
+  "setup.displays.msi.120": {"icon":"󰍹","label":"120 Hz 10-bit","checked":"[ \"$($HOME/.local/bin/display-mode status)\" = 120 ]","action":"$HOME/.local/bin/display-mode 120"},
+  "setup.displays.msi.hdr": {"icon":"󰍹","label":"120 Hz HDR","checked":"[ \"$($HOME/.local/bin/display-mode status)\" = hdr ]","action":"$HOME/.local/bin/display-mode hdr"},
+  "setup.displays.msi.165": {"icon":"󰍹","label":"165 Hz 8-bit","checked":"[ \"$($HOME/.local/bin/display-mode status)\" = 165 ]","action":"$HOME/.local/bin/display-mode 165"},
 }

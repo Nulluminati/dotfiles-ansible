@@ -27,5 +27,5 @@
 -- o.bind("SUPER + H", nil, "voxtype record toggle")
 -- o.bind("SUPER + PERIOD", nil, { panel = "omarchy.emojis" })
 
--- Switch between all displays and the MSI only (dock displays off).
-o.bind("SUPER + CTRL + M", "Toggle dock displays", os.getenv("HOME") .. "/.local/bin/dock-displays toggle")
+-- Step through 1, 2 and 3 monitors.
+o.bind("SUPER + CTRL + M", "Switch between 1, 2 and 3 monitors", os.getenv("HOME") .. "/.local/bin/display-count next")
