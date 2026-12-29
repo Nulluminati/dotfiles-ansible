@@ -15,3 +15,9 @@
   tags:
     - install
     - terminal-browser
+
+- name: Upgrade terminal-browser
+  ansible.builtin.command: terminal-browser upgrade
+  when: "'update' in ansible_run_tags"
+  tags:
+    - update

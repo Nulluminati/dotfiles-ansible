@@ -56,9 +56,23 @@ Font is Hack Nerd Font.
 
 Prerequisites: `python3` and [uv](https://docs.astral.sh/uv/). The setup script installs Ansible if it is missing, with pacman on Omarchy and uv on macOS.
 
-1. Run `./bin/setup`
-2. In KeePassXC, make a group named `API Keys` with one entry per key: the title is the key's name (`zai`, `synthetic`, `openai`, ...) and the password is the key
-3. Run `api-key load ~/path/to/database.kdbx` to copy the keys into the system keyring. Run it again when a key changes
+Keep the Dropbox password and its recovery code somewhere other than KeePassXC, or keep a copy of the database on a USB drive. The database lives in Dropbox, so a new machine can't open one without the other.
+
+1. Clone this repo over HTTPS and run `./bin/setup`. After the playbook, it asks for these sign-ins and skips any that are done:
+   - Dropbox, in the browser. It then waits for `~/Dropbox/Passwords.kdbx`. Type a path to use another copy, or `skip`. On macOS the script doesn't install or start Dropbox, so type the path
+   - the KeePassXC password, to copy the API keys into the system keyring
+   - GitHub, in the browser. KeePassXC opens first, so the password is at hand. The `gh` extensions install after this
+2. Sign in to Claude Code, Codex and Pi
+
+Run `./bin/setup -s` to repeat only the sign-ins.
+
+The API keys come from a KeePassXC group named `API Keys` with one entry per key: the title is the key's name (`zai`, `synthetic`, `openai`, ...) and the password is the key. When a key changes, run `api-key load ~/Dropbox/Passwords.kdbx`.
+
+### Updates
+
+`./bin/setup -u` updates everything: first the tools from uv, bun, Fisher, the `gh` extensions, agent skills, `llm` plugins and the Herdr and Hunk plugins, then the system with `omarchy update` (Homebrew on macOS). The clones of `herdr-extensions`, `herdboard` and `pi-extensions` stay as they are, so pull those yourself.
+
+### Single roles
 
 Individual roles can be run with tags: `./bin/setup -t "fonts,cli"`. Run `./bin/setup -h` for help.
 

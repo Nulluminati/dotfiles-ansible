@@ -44,6 +44,16 @@
     - herdr-plus
     - hunk
 
+# The linked local clones are left alone, like the clones themselves above.
+- name: Update the Herdr plugins from GitHub
+  ansible.builtin.command:
+    argv: "{{ ['herdr', 'plugin', 'update'] + herdr_github_plugins + ['--yes'] }}"
+  vars:
+    herdr_github_plugins: "{{ herdr_plugins | selectattr('source', 'defined') | map(attribute='id') | list }}"
+  when: "'update' in ansible_run_tags"
+  tags:
+    - update
+
 # The herdr-plus projects and quick actions run bin/herdr_workflow.py from
 # their config directory. The script lives in the nulluminati.workflow plugin.
 - name: Link the herdr-plus workflow script from the workflow plugin
@@ -110,6 +120,7 @@
   tags:
     - bun_tools
     - bun
+    - update
 
 # Hunk and its GitHub review extension
 - name: Install Hunk review tools
@@ -127,6 +138,7 @@
   register: skills_binary
   tags:
     - skills
+    - update
 
 - name: Read the installed global skills
   ansible.builtin.command:
@@ -141,6 +153,7 @@
   when: skills_binary.stat.exists
   tags:
     - skills
+    - update
 
 - name: Record the managed skill names and the installed ones
   ansible.builtin.set_fact:
@@ -152,6 +165,7 @@
          | list }}
   tags:
     - skills
+    - update
 
 - name: Install the missing skills globally
   ansible.builtin.command:
@@ -177,6 +191,7 @@
   changed_when: "'Updated' in agent_skill_update.stdout"
   tags:
     - skills
+    - update
 
 # Pi comes from Omarchy itself, or from mac_bun_tools on macOS.
 - name: Clone the Pi extensions

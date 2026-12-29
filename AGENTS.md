@@ -29,6 +29,13 @@ dotfiles/
 # Show help
 ./bin/setup -h
 
+# Only the sign-in steps that follow a full bootstrap: Dropbox, API keys, GitHub.
+# They are in bin/setup because Ansible hides a command's output until it ends.
+./bin/setup -s
+
+# Update every tool (the `update` tag), then the system (`omarchy update` or Homebrew)
+./bin/setup -u
+
 # Specific roles
 ./bin/setup -t "fonts,cli"
 
@@ -41,6 +48,7 @@ When modifying roles:
 - Platform-specific tasks go in `tasks/omarchy.yml` or `tasks/mac.yml`. There is no separate Omarchy role
 - Ansible reports Omarchy as distribution `Archlinux`
 - Do not install a tool twice. On Omarchy, use pacman first and leave out what Omarchy already ships
+- A tool that pacman or Homebrew does not manage needs a way to update: give its task the `update` tag. If the task only updates, also add `when: "'update' in ansible_run_tags"`, so a normal run skips it
 - See `bootstrap.yml` for available role tags
 
 Prerequisites: `python3` and `uv` (`bin/setup` installs Ansible with uv).

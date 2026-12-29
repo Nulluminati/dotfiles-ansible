@@ -24,3 +24,11 @@
   loop: "{{ fish_plugins + ((ansible_facts.distribution == 'Fedora') | ternary(fedora_fish_plugins, [])) }}"
   tags:
     - fish
+
+- name: Update the fish plugins
+  ansible.builtin.shell: fisher update
+  args:
+    executable: /usr/bin/fish
+  when: "'update' in ansible_run_tags"
+  tags:
+    - update

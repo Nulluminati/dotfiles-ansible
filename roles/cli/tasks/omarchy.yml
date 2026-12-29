@@ -135,6 +135,7 @@
   check_mode: false
   tags:
     - gh
+    - update
 
 - name: List installed gh extensions
   ansible.builtin.command: gh extension list
@@ -153,3 +154,11 @@
     - item not in gh_installed_extensions.stdout
   tags:
     - gh
+
+- name: Upgrade the gh extensions
+  ansible.builtin.command: gh extension upgrade --all
+  when:
+    - "'update' in ansible_run_tags"
+    - gh_auth.rc == 0
+  tags:
+    - update

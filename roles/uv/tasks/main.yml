@@ -55,6 +55,24 @@
     - uv
     - tools
 
+# This also removes the plugins that `llm install` added to the llm tool. The llm
+# role runs after this one and puts them back.
+- name: Upgrade the uv tools
+  ansible.builtin.command: uv tool upgrade --all
+  register: uv_upgrade
+  changed_when: "'Updated' in uv_upgrade.stderr"
+  when: "'update' in ansible_run_tags"
+  tags:
+    - update
+
+- name: Upgrade the uv python versions
+  ansible.builtin.command: uv python upgrade
+  register: uv_python_upgrade
+  changed_when: "'Installed' in uv_python_upgrade.stderr"
+  when: "'update' in ansible_run_tags"
+  tags:
+    - update
+
 - name: Setup maestral
   ansible.builtin.import_tasks: maestral.yml
   when: ansible_facts.distribution == "Fedora"

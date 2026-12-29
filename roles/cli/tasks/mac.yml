@@ -29,6 +29,8 @@
 # Alacritty
 - name: Install Alacritty
   ansible.builtin.import_tasks: alacritty.yml
+  tags:
+    - update
 
 - name: Install homebrew packages
   community.general.homebrew:
@@ -71,6 +73,12 @@
     creates: "~/.bun/bin/bun"
   tags:
     - bun
+
+- name: Upgrade bun
+  ansible.builtin.command: ~/.bun/bin/bun upgrade
+  when: "'update' in ansible_run_tags"
+  tags:
+    - update
 
 # oh-my-zsh. KEEP_ZSHRC=yes stops the installer from writing its own ~/.zshrc,
 # leaving the slot free for the stow role to symlink the managed config.

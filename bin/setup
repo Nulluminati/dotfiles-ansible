@@ -2,16 +2,20 @@
 set -e
 
 usage() {
-	echo "Usage: $0 [-t tags] [-h]"
+	echo "Usage: $0 [-t tags] [-u] [-s] [-h]"
 	echo "  -t    Specify ansible tags to run (comma separated)"
+	echo "  -u    Update every tool, then the system packages"
+	echo "  -s    Only run the sign-in steps: Dropbox, API keys and GitHub"
 	echo "  -h    Show this help message"
 	exit 1
 }
 
 # Process command line arguments
-while getopts "t:h" opt; do
+while getopts "t:ush" opt; do
     case $opt in
         t) TAGS=$OPTARG ;;
+        u) UPDATE=1 ;;
+        s) SIGN_IN_ONLY=1 ;;
         h) usage ;;
         ?) usage ;;
     esac
@@ -27,29 +31,151 @@ if ! [ -x "$(command -v uv)" ]; then
     exit 1
 fi
 
-# Omarchy gets Ansible from pacman, because its ansible-lint package pulls in
-# ansible-core anyway. Elsewhere, install ansible as a uv tool. Pin an explicit
-# modern Python for the tool venv: the controller Python caps how new
-# ansible-core can be (a 3.9 venv locks you to ansible-core 2.15).
-# --with-executables-from exposes the ansible-core CLIs (ansible-playbook,
+# Omarchy gets Ansible from pacman. Its ansible package also has the collections
+# that the roles need; ansible-core alone does not. Elsewhere, install ansible as
+# a uv tool. Pin an explicit modern Python for the tool venv: the controller
+# Python caps how new ansible-core can be (a 3.9 venv locks you to ansible-core
+# 2.15). --with-executables-from exposes the ansible-core CLIs (ansible-playbook,
 # ansible-galaxy) alongside ansible-community.
-if ! [ -x "$(command -v ansible-playbook)" ]; then
-	echo "Ansible is not installed. Installing..."
-	if [ -x "$(command -v pacman)" ]; then
-		sudo pacman -S --needed --noconfirm ansible-core
-	else
-		uv tool install --python 3.14 ansible \
-			--with ansible-core \
-			--with-executables-from ansible-core
+if [ -x "$(command -v pacman)" ]; then
+	if ! pacman -Q ansible >/dev/null 2>&1; then
+		echo "Ansible is not installed. Installing..."
+		sudo pacman -S --needed --noconfirm ansible
 	fi
+elif ! [ -x "$(command -v ansible-playbook)" ]; then
+	echo "Ansible is not installed. Installing..."
+	uv tool install --python 3.14 ansible \
+		--with ansible-core \
+		--with-executables-from ansible-core
 fi
 
 SCRIPTPATH="$( cd -- "$(dirname "$0")" >/dev/null 2>&1 ; pwd -P )"
 ROOTPATH="$(dirname $SCRIPTPATH)"
 
-# Install/upgrade required Ansible collections before running the playbook.
-# Keeps the homebrew module current with the installed Homebrew version.
-ansible-galaxy collection install -r "$ROOTPATH/requirements.yml" --upgrade
+# The sign-in steps run here and not in the playbook: Ansible hides the output of
+# a command until it ends, and the playbook never handles API keys.
+API_KEY="$ROOTPATH/dotfiles/shared/api-keys/api-key"
+DATABASE="$HOME/Dropbox/Passwords.kdbx"
+
+# Succeeds if the system keyring holds at least one key from api-key
+keys_loaded() {
+    if [ "$(uname)" = Darwin ]; then
+        security find-generic-password -s api-key >/dev/null 2>&1
+    else
+        secret-tool search service api-key 2>/dev/null | grep -q .
+    fi
+}
+
+# Wait for Dropbox to sync the KeePassXC database, or take a path to a copy.
+# Fails if there is no database to use.
+find_database() {
+    local path
+    [ -f "$DATABASE" ] && return
+
+    if [ -x "$(command -v dropbox-cli)" ]; then
+        uwsm-app -- dropbox-cli start >/dev/null 2>&1 &
+        echo "Sign in to Dropbox in the browser. If no page opens, use the Dropbox icon in the bar."
+    fi
+    echo "Waiting for $DATABASE"
+    echo "To use another copy, type its path. To go on without it, type: skip"
+
+    while ! [ -f "$DATABASE" ]; do
+        path=
+        read -r -t 2 path || true
+        path="${path/#\~/$HOME}"
+        if [ "$path" = skip ]; then
+            return 1
+        elif [ -f "$path" ]; then
+            DATABASE="$path"
+        elif [ -n "$path" ]; then
+            echo "No file at $path"
+        fi
+    done
+}
+
+open_keepassxc() {
+    if [ "$(uname)" = Darwin ]; then
+        open -a KeePassXC "$DATABASE"
+    else
+        uwsm-app -- keepassxc "$DATABASE" >/dev/null 2>&1 &
+    fi
+}
+
+# Skips what is already done, so it is safe to run again
+sign_in() {
+    local need_keys="" need_github="" have_database="" missing=""
+    keys_loaded || need_keys=1
+    gh auth status >/dev/null 2>&1 || need_github=1
+    if [ -z "$need_keys$need_github" ]; then
+        echo "Already signed in: the API keys and GitHub."
+        return
+    fi
+
+    if find_database; then
+        have_database=1
+    fi
+
+    if [ -n "$need_keys" ]; then
+        if [ -n "$have_database" ]; then
+            echo "Loading the API keys from $DATABASE"
+        fi
+        if [ -z "$have_database" ] || ! "$API_KEY" load "$DATABASE"; then
+            missing="$missing API-keys"
+        fi
+    fi
+
+    if [ -n "$need_github" ]; then
+        # The GitHub password is in the database
+        if [ -n "$have_database" ]; then
+            open_keepassxc
+        fi
+        # The playbook skips the gh extensions until gh is signed in
+        if ! gh auth login --hostname github.com --git-protocol https --web ||
+            ! ansible-playbook -i "$ROOTPATH/hosts" "$ROOTPATH/bootstrap.yml" --tags gh; then
+            missing="$missing GitHub"
+        fi
+    fi
+
+    if [ -n "$missing" ]; then
+        echo "Not finished:$missing. Run ./bin/setup -s to try again."
+    fi
+}
+
+if [ -n "$SIGN_IN_ONLY" ]; then
+    if ! [ -t 0 ]; then
+        echo "Error: signing in needs a terminal. Exiting..."
+        exit 1
+    fi
+    sign_in
+    exit
+fi
+
+# Upgrade the Ansible collections before running the playbook, to keep the
+# homebrew module current with the installed Homebrew version. Omarchy does not
+# need it.
+if ! [ -x "$(command -v pacman)" ]; then
+    ansible-galaxy collection install -r "$ROOTPATH/requirements.yml" --upgrade ||
+        echo "Ansible Galaxy is not available. Using the collections that came with Ansible."
+fi
+
+# The playbook updates what pacman and Homebrew do not manage. The system goes
+# last, because omarchy update can end with a reboot. It also covers the AUR
+# packages and mise.
+if [ -n "$UPDATE" ]; then
+    failed=""
+    ansible-playbook -i "$ROOTPATH/hosts" "$ROOTPATH/bootstrap.yml" --tags update || failed=1
+    if [ "$(uname)" = Darwin ]; then
+        { brew update && brew upgrade; } || failed=1
+    else
+        omarchy update || failed=1
+    fi
+    if [ -n "$failed" ]; then
+        echo "Some updates failed. The errors are above. Fix them, then run ./bin/setup -u again."
+        exit 1
+    fi
+    echo "Update complete."
+    exit
+fi
 
 # Build ansible-playbook command
 ANSIBLE_CMD="ansible-playbook -i $ROOTPATH/hosts $ROOTPATH/bootstrap.yml --ask-become-pass"
@@ -61,5 +187,13 @@ fi
 
 # Run ansible playbook
 eval $ANSIBLE_CMD
+
+if [ -z "$TAGS" ]; then
+    if [ -t 0 ]; then
+        sign_in
+    else
+        echo "No terminal, so the sign-in steps did not run. Run ./bin/setup -s to sign in."
+    fi
+fi
 
 echo "Bootstrap complete. Dev environment successfully set up."

@@ -39,3 +39,13 @@
   when:
     - hunk_binary.stat.exists
     - "'phl28/hunk-gh-review' not in hunk_extensions.stdout"
+
+- name: Update the Hunk extensions
+  ansible.builtin.command:
+    argv:
+      - "{{ hunk_bin }}"
+      - extension
+      - update
+  when: "'update' in ansible_run_tags"
+  tags:
+    - update
