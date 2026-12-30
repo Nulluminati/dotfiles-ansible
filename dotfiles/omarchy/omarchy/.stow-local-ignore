@@ -2,4 +2,7 @@
 # each theme lands in the home directory as one folder link. Omarchy copies
 # themes with cp -r, which would break links to the single files.
 ^/theme-files
+# plugin-files/ does the same for the bar plugins. Omarchy allows no links inside a
+# plugin folder.
+^/plugin-files
 ^/\.stow-local-ignore

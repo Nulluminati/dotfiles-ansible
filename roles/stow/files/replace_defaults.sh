@@ -23,7 +23,7 @@ target=$(realpath "$2")
 
 for package in "$packages"/*/; do
   while IFS= read -r -d '' path; do
-    [[ $path == theme-files/* || $path == .stow-local-ignore ]] && continue
+    [[ $path == theme-files/* || $path == plugin-files/* || $path == .stow-local-ignore ]] && continue
     live=$target/$path
     ours=$package$path
     # Skip links, missing files, and paths that already lead into the package.

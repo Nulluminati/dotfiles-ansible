@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "nulluminati.system-load",
+  "name": "System load",
+  "version": "1.0.0",
+  "author": "nulluminati",
+  "description": "CPU, memory and GPU load, and free disk space",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "System load",
+    "description": "CPU, memory and GPU load, and free disk space",
+    "category": "Status",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

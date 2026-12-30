@@ -1,0 +1,6 @@
+{
+  "tooltip.cpu": "CPU %1%, load %2",
+  "tooltip.memory": "Memory %1 of %2 GB",
+  "tooltip.gpu": "GPU awake %1% of the time",
+  "tooltip.disk": "Disk %1 GB free of %2 GB"
+}
