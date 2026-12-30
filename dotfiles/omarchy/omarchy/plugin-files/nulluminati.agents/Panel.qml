@@ -41,12 +41,12 @@ BuiltIn.Panel {
     root.close()
   }
 
-  // The built-in panel has no mark for these two.
+  // The built-in panel has no mark for these.
   function iconCandidatesForProvider(line, surfaceColor) {
     var id = line ? line.iconId || line.providerId : ""
     if (id === "anthropic") id = "claude"
     var light = Util.luminance(surfaceColor || Color.background) >= 0.5
-    if (id === "neuralwatt") return [Qt.resolvedUrl(light ? "neuralwatt-light.svg" : "neuralwatt.svg")]
+    if (["neuralwatt", "typesafe"].indexOf(id) >= 0) return [Qt.resolvedUrl(id + (light ? "-light.svg" : ".svg"))]
     var assets = "file://" + Quickshell.env("OMARCHY_PATH") + "/shell/plugins/agents/assets/" + id
     return (light ? [assets + "-light.svg"] : []).concat(id ? [assets + ".svg"] : [])
   }

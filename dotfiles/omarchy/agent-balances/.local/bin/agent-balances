@@ -3,10 +3,10 @@
 
 The panel's own refresh runs without keys, so its Z.ai, Synthetic, OpenCode and
 OpenRouter records only hold local history. This runs the same collectors with
-the key from the keyring and adds NeuralWatt and the Anthropic API credits,
-which have no collector. Each result goes to its own file, keyring-<id>.json,
-which the panel's refresh leaves alone. The panel shows any record in that
-folder.
+the key from the keyring and adds NeuralWatt and the Anthropic and TypeSafe API
+credits, which have no collector. Each result goes to its own file,
+keyring-<id>.json, which the panel's refresh leaves alone. The panel shows any
+record in that folder.
 """
 
 import json
@@ -94,8 +94,8 @@ def neuralwatt():
     )
 
 
-def anthropic_cookies():
-    """The two Firefox cookies that the balance needs: the session and the organization.
+def firefox_cookies(site, *wanted):
+    """The values of the wanted (host, name) cookies, and no others.
 
     Firefox locks its database and keeps recent changes in a second file, so
     this reads a copy of both, held in memory only for the query.
@@ -110,28 +110,42 @@ def anthropic_cookies():
                 shutil.copyfile(path, Path(folder) / path.name)
         connection = sqlite3.connect(Path(folder) / database.name)
         try:
-            rows = connection.execute(
-                "SELECT name, value FROM moz_cookies WHERE (host, name) IN"
-                " (VALUES ('.platform.claude.com', 'sessionKey'), ('.claude.com', 'lastActiveOrg'))"
-            ).fetchall()
+            query = "SELECT value FROM moz_cookies WHERE host = ? AND name = ?"
+            rows = [connection.execute(query, cookie).fetchone() for cookie in wanted]
         finally:
             connection.close()
-    cookies = dict(rows)
-    if len(cookies) != 2:
-        raise RuntimeError("not signed in to platform.claude.com in Firefox")
-    return cookies["sessionKey"], cookies["lastActiveOrg"]
+    if None in rows:
+        raise RuntimeError(f"not signed in to {site} in Firefox")
+    return [value for (value,) in rows]
 
+
+# Anthropic and TypeSafe have no API for the balance. These are the addresses
+# that their billing pages use, so they can change without notice.
 
 def anthropic():
-    # Anthropic has no API for the balance. This is the address that its
-    # billing page uses, so it can change without notice.
-    session, organization = anthropic_cookies()
+    session, organization = firefox_cookies(
+        "platform.claude.com", (".platform.claude.com", "sessionKey"), (".claude.com", "lastActiveOrg")
+    )
     credits = fetch(
         f"https://platform.claude.com/api/organizations/{organization}/prepaid/credits",
         {"Cookie": f"sessionKey={session}", "Accept": "application/json"},
     )
     funded = sum(tranche["granted_amount_minor_units"] for tranche in credits.get("tranches") or [])
     return balance_record("anthropic", "Anthropic API", credits["amount"] / 100, funded / 100)
+
+
+def typesafe():
+    site = "console.typesafe.ai"
+    names = ("session", "session_id", "organization_id")
+    values = firefox_cookies(site, *((site, name) for name in names))
+    # The server only answers requests that name its own page as their origin.
+    balance = fetch(f"https://{site}/api/billing/balance", {
+        "Cookie": "; ".join(f"{name}={value}" for name, value in zip(names, values)),
+        "Origin": f"https://{site}",
+    })
+    # It does not say how much was bought, and without that the panel draws no
+    # meter. The address that does also returns billing details.
+    return balance_record("typesafe", "Jev", balance["balanceCents"] / 100, 0)
 
 
 def write(agent, record):
@@ -156,6 +170,7 @@ def main():
     sources = {agent: lambda agent=agent: collect(agent) for agent in COLLECTORS} | {
         "neuralwatt": neuralwatt,
         "anthropic": anthropic,
+        "typesafe": typesafe,
     }
     for agent, source in sources.items():
         # One provider that is down keeps its last record and stops no other.
