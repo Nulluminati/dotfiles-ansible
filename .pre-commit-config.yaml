@@ -1,7 +1,6 @@
 ---
 # Install the hooks once per clone: pre-commit install
-# The cli role installs gitleaks, yamllint, ansible-lint and pre-commit on
-# Fedora and macOS.
+# The cli role installs gitleaks and pre-commit, and the lint tools in mise.toml.
 repos:
   - repo: local
     hooks:
@@ -12,12 +11,12 @@ repos:
         pass_filenames: false
       - id: yamllint
         name: yamllint
-        entry: yamllint --strict
+        entry: mise exec -- yamllint --strict
         language: system
         types: [yaml]
       - id: ansible-lint
         name: ansible-lint
-        entry: ansible-lint
+        entry: mise exec -- ansible-lint
         language: system
         pass_filenames: false
         types: [yaml]

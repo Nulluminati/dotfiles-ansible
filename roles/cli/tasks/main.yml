@@ -11,6 +11,18 @@
   ansible.builtin.import_tasks: omarchy.yml
   when: ansible_facts.distribution == "Archlinux"
 
+# After the package tasks, because Homebrew installs mise on macOS
+- name: Install the lint tools of this repo
+  ansible.builtin.shell: mise trust --quiet && mise install
+  args:
+    chdir: "{{ playbook_dir }}"
+  register: lint_tools
+  changed_when: "'all tools are installed' not in lint_tools.stderr"
+  tags:
+    - install
+    - lint
+    - update
+
 - name: Install zoxide directory history
   ansible.builtin.import_tasks: zoxide.yml
   tags:

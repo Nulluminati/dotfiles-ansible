@@ -73,12 +73,14 @@ Gitleaks scans every push and pull request in CI (`.github/workflows/ci.yml`), u
 
 ## Linting
 
-CI and pre-commit also run `yamllint --strict` (settings in `.yamllint`) and `ansible-lint` (settings in `.ansible-lint`). The `cli` role installs both. Run them locally before you commit:
+CI and pre-commit also run `yamllint --strict` (settings in `.yamllint`) and `ansible-lint` (settings in `.ansible-lint`). `mise.toml` pins both for this repo and CI, and the `cli` role installs them. Run them locally before you commit:
 
 ```bash
-yamllint --strict .
-ansible-lint
+mise exec -- yamllint --strict .
+mise exec -- ansible-lint
 ```
+
+Keep Ansible out of `mise.toml`: the playbook installs mise on macOS, so it has to run without it. mise refuses to run its tools in a clone that it does not trust, `uv` included. `bin/setup` trusts the clone first; without it, run `mise trust`.
 
 Use fully qualified module names (`ansible.builtin.file`, not `file`) and `true`/`false` for booleans. `.ansible-lint` skips some rules on purpose; read its comments before you add to the list.
 

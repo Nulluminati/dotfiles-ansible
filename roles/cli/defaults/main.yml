@@ -68,7 +68,6 @@ cli_dnf_packages:
 # Packages to install on Omarchy, on top of the ones Omarchy ships
 # Helm, OpenTofu and Terraform come from the mise.toml of the homelab repo.
 omarchy_packages:
-  - ansible-lint
   - aws-cli-v2
   - bun
   - dropbox
@@ -86,7 +85,6 @@ omarchy_packages:
   - pre-commit
   - python-gpgme # Lets Dropbox check the signature of its updates
   - sops
-  - yamllint
   - yazi
 
 # Packages to build from the Arch User Repository (AUR) on Omarchy
@@ -253,7 +251,6 @@ mac_cask_packages:
 
 # Homebrew formulae to install on macOS
 mac_brew_packages:
-  - ansible-lint # Checks Ansible playbooks and roles for practices and behavior
   - awscli # Official Amazon AWS command-line interface
   - bash # Bourne-Again SHell, a UNIX command interpreter
   - bat # Clone of cat with syntax highlighting and Git integration
@@ -291,7 +288,6 @@ mac_brew_packages:
   - watch # Executes a program periodically, showing output fullscreen
   - vim # Vi 'workalike' with many additional features
   - wget # Internet file retriever
-  - yamllint # Linter for YAML files
   - yazi # Blazing fast terminal file manager written in Rust
   - yq # Command-line YAML processor - jq wrapper for YAML documents
   - zoxide # Directory history and interactive directory selection

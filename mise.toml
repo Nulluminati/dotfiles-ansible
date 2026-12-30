@@ -1,0 +1,11 @@
+# The lint tools of this repo. The cli role installs them, and CI uses the same
+# versions. To update one, change its version and run: mise install
+#
+# Ansible itself is not here: bin/setup installs it, because the playbook has to
+# run before mise is on a new Mac. bin/setup also trusts this file first. Until
+# then, every tool that mise manages (such as uv) fails inside this folder.
+[tools]
+# The ansible package has the collections that the roles use, so linting does
+# not need Ansible Galaxy. See `offline` in .ansible-lint.
+"pypi:ansible-lint" = { version = "26.10.1", uvx_args = "--with ansible" }
+yamllint = "1.38.0"

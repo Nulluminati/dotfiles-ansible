@@ -5,6 +5,10 @@ exclude_paths:
   - dotfiles/
   - secrets.yml
 
+# The ansible package in mise.toml has the collections from requirements.yml, so
+# do not download them from Ansible Galaxy.
+offline: true
+
 skip_list:
   # Role defaults share plain names (packages, fonts) that
   # other roles read. A role prefix would rename them all.

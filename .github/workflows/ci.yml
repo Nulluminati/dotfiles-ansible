@@ -58,9 +58,13 @@ jobs:
         with:
           # The repo has no uv.lock to key a cache on.
           enable-cache: false
+      - name: Install yamllint from mise.toml
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install_args: "yamllint"
       - name: Run yamllint
         # Settings live in .yamllint. --strict fails the job on warnings too.
-        run: uvx yamllint@1.38.0 --strict .
+        run: yamllint --strict .
 
   ansible-lint:
     name: Ansible lint (ansible-lint)
@@ -76,10 +80,13 @@ jobs:
         with:
           # The repo has no uv.lock to key a cache on.
           enable-cache: false
+      - name: Install ansible-lint from mise.toml
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install_args: "pypi:ansible-lint"
       - name: Run ansible-lint
-        # Settings live in .ansible-lint. ansible-lint installs the
-        # collections from requirements.yml before it lints.
+        # Settings live in .ansible-lint.
         env:
           # ansible-core prints callback deprecation notices on load.
           ANSIBLE_DEPRECATION_WARNINGS: "false"
-        run: uvx --from ansible-lint==26.10.1 ansible-lint
+        run: ansible-lint
