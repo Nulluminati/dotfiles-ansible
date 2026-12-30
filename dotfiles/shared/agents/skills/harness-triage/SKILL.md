@@ -39,17 +39,17 @@ Use the component that must change, not the place where you saw the symptom.
 | Herdr plugins: agent-icons, auto-title, codex-usage, default-layout, peer-review, resource-usage, workflow | `~/Projects/herdr-extensions/plugins/<name>` | `nulluminati-herdr-extensions` |
 | Skills that herdr-extensions plugins ship (`peer-review`) | `~/Projects/herdr-extensions/plugins/<name>/skills` | `nulluminati-herdr-extensions` |
 | Global agent instructions (`~/.agents/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.pi/agent/AGENTS.md`) | `dotfiles/shared/agents/AGENTS.md` | `nulluminati-dotfiles-ansible` |
-| Skills in this repository (`herdr`, `show-docs`, `quick-wins`, `speak`, `harness-triage`, `new-project`) | `dotfiles/shared/agents/skills/<name>` | `nulluminati-dotfiles-ansible` |
+| Skills in this repository (`clarity`, `herdr`, `show-docs`, `quick-wins`, `speak`, `harness-triage`, `new-project`) | `dotfiles/shared/agents/skills/<name>` | `nulluminati-dotfiles-ansible` |
 | Skills from the skills CLI (`.skill-lock.json`, `agent_skills` in the `ai_tooling` role) | upstream repositories | `nulluminati-dotfiles-ansible`, for the choice or the version |
-| Claude Code settings, hooks, status line | `dotfiles/fedora/claude/.claude/`, `dotfiles/shared/claude/` | `nulluminati-dotfiles-ansible` |
-| pi settings, models, small-model and worker-model files | `dotfiles/fedora/pi/.pi/agent/` | `nulluminati-dotfiles-ansible` |
-| Herdr configuration (`~/.config/herdr/config.toml`) | `dotfiles/fedora/herdr/` | `nulluminati-dotfiles-ansible` |
+| Claude Code settings, hooks, status line | `dotfiles/omarchy/claude/.claude/`, `dotfiles/shared/claude/` | `nulluminati-dotfiles-ansible` |
+| pi settings, models, small-model and worker-model files | `dotfiles/omarchy/pi/.pi/agent/` | `nulluminati-dotfiles-ansible` |
+| Herdr configuration (`~/.config/herdr/config.toml`) | `dotfiles/omarchy/herdr/` | `nulluminati-dotfiles-ansible` |
 | Installation of Claude Code, pi, Codex, Herdr, Herdr plugins, bun tools | `roles/ai_tooling/` | `nulluminati-dotfiles-ansible` |
-| Codex configuration (`~/.codex/config.toml`, `~/.codex/hooks.json`, `~/.codex/AGENTS.md`) | `dotfiles/fedora/codex/.codex/`, `dotfiles/shared/codex/` | `nulluminati-dotfiles-ansible` |
+| Codex configuration (`~/.codex/config.toml`, `~/.codex/hooks.json`, `~/.codex/AGENTS.md`) | `dotfiles/omarchy/codex/.codex/`, `dotfiles/shared/codex/` | `nulluminati-dotfiles-ansible` |
 | Herdr integration hooks (`herdr-agent-state.sh`, `~/.pi/agent/extensions/herdr-agent-state.ts`) | written by Herdr; do not edit | `inbox`, tagged `upstream` |
 | Herdr itself, Claude Code, pi core, Codex, third-party Herdr plugins (`herdr-plus`, `hunkdiff`) | upstream projects | `inbox`, tagged `upstream` |
 
-Paths that start with `dotfiles/` or `roles/` are in `~/Projects/dotfiles-ansible`. The live files in `~/.agents`, `~/.claude`, `~/.codex` and `~/.pi/agent` are symbolic links into that repository. Run `readlink -f <path>` to find the source of a file you are not sure about.
+Paths that start with `dotfiles/` or `roles/` are in `~/Projects/dotfiles-ansible`. On macOS, read `dotfiles/mac/` for `dotfiles/omarchy/`. The live files in `~/.agents`, `~/.claude`, `~/.codex` and `~/.pi/agent` are symbolic links into that repository. Run `readlink -f <path>` to find the source of a file you are not sure about.
 
 If two components could own the fix, use the one that must change first. Name the other one in the card details.
 
