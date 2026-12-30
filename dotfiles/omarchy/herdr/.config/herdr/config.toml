@@ -85,8 +85,8 @@ pane_borders = "always"
 pane_gaps = true
 pane_outer_borders = true
 
-# tmux had no scrollbar column beside its panes
-pane_scrollbars = false
+# Omarchy hides these, like tmux
+pane_scrollbars = true
 
 # kill-window and kill-session never asked
 confirm_close = false
