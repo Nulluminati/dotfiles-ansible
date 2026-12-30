@@ -79,7 +79,6 @@ omarchy_packages:
   - git-delta
   - github-cli
   - gitleaks
-  - godot
   - keepassxc
   - kubectl
   - libappindicator # Tray icon of Dropbox
