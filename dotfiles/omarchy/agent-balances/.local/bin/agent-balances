@@ -3,7 +3,8 @@
 
 The panel's own refresh runs without keys, so its Z.ai, Synthetic, OpenCode and
 OpenRouter records only hold local history. This runs the same collectors with
-the key from the keyring and adds NeuralWatt and the Anthropic and TypeSafe API
+the key from the keyring, and has its own checks for Synthetic, whose collector
+misses the weekly limit, and for NeuralWatt and the Anthropic and TypeSafe API
 credits, which have no collector. Each result goes to its own file,
 keyring-<id>.json, which the panel's refresh leaves alone. The panel shows any
 record in that folder.
@@ -29,7 +30,6 @@ FIREFOX = Path.home() / ".config/mozilla/firefox"
 # Panel id, which is also the name of the key: the variable its collector reads.
 COLLECTORS = {
     "zai": "ZAI_API_KEY",
-    "synthetic": "SYNTHETIC_API_KEY",
     "opencode": "OPENCODE_API_KEY",
     "openrouter": "OPENROUTER_API_KEY",
 }
@@ -57,6 +57,9 @@ def collect(agent):
         capture_output=True, text=True, timeout=120, check=True,
     )
     record = json.loads(result.stdout)
+    if record.get("balance"):
+        # The amount that was bought. Without it the panel draws no meter.
+        record["balance"]["funded"] = 0
     return {name: record[name] for name in KEPT if name in record} | {"hasLocalStats": False}
 
 
@@ -66,7 +69,7 @@ def fetch(url, headers):
         return json.load(response)
 
 
-def balance_record(agent, name, remaining, funded):
+def new_record(agent, name, **fields):
     return {
         "schemaVersion": 1,
         "id": agent,
@@ -74,24 +77,39 @@ def balance_record(agent, name, remaining, funded):
         "updatedAt": datetime.now(timezone.utc).isoformat(),
         "ready": True,
         "hasLocalStats": False,
-        "tierLabel": "Prepaid",
         "limits": [],
-        "balance": {
-            "remaining": remaining,
-            "funded": funded,
-            "spent": max(0.0, funded - remaining),
-            "currency": "USD",
-            "estimated": False,
-        },
-    }
+    } | fields
+
+
+def balance_record(agent, name, remaining):
+    return new_record(
+        agent, name, tierLabel="Prepaid", balance={"remaining": remaining, "currency": "USD", "estimated": False}
+    )
+
+
+def synthetic():
+    quotas = fetch("https://api.synthetic.new/v2/quotas", {"Authorization": f"Bearer {read_key('synthetic')}"})
+
+    def window(title, bucket):
+        return {
+            "label": title,
+            "title": title,
+            "percent": bucket["requests"] / bucket["limit"],
+            "resetsAt": bucket["renewsAt"],
+        }
+
+    # The weekly limit comes back a little at a time, so it has no reset time.
+    weekly = 1 - quotas["planWeeklyLimit"]["percentRemaining"] / 100
+    return new_record("synthetic", "Synthetic", limits=[
+        window("Session", quotas["subscription"]),
+        {"label": "Weekly", "title": "Weekly", "percent": weekly, "resetsAt": ""},
+        window("Search", quotas["search"]["hourly"]),
+    ])
 
 
 def neuralwatt():
     quota = fetch("https://api.neuralwatt.com/v1/quota", {"Authorization": f"Bearer {read_key('neuralwatt')}"})
-    balance = quota["balance"]
-    return balance_record(
-        "neuralwatt", "NeuralWatt", float(balance["credits_remaining_usd"]), float(balance["total_credits_usd"])
-    )
+    return balance_record("neuralwatt", "NeuralWatt", float(quota["balance"]["credits_remaining_usd"]))
 
 
 def firefox_cookies(site, *wanted):
@@ -130,8 +148,7 @@ def anthropic():
         f"https://platform.claude.com/api/organizations/{organization}/prepaid/credits",
         {"Cookie": f"sessionKey={session}", "Accept": "application/json"},
     )
-    funded = sum(tranche["granted_amount_minor_units"] for tranche in credits.get("tranches") or [])
-    return balance_record("anthropic", "Anthropic API", credits["amount"] / 100, funded / 100)
+    return balance_record("anthropic", "Anthropic API", credits["amount"] / 100)
 
 
 def typesafe():
@@ -143,9 +160,7 @@ def typesafe():
         "Cookie": "; ".join(f"{name}={value}" for name, value in zip(names, values)),
         "Origin": f"https://{site}",
     })
-    # It does not say how much was bought, and without that the panel draws no
-    # meter. The address that does also returns billing details.
-    return balance_record("typesafe", "Jev", balance["balanceCents"] / 100, 0)
+    return balance_record("typesafe", "Jev", balance["balanceCents"] / 100)
 
 
 def write(agent, record):
@@ -168,6 +183,7 @@ def mark_old(agent):
 def main():
     failed = False
     sources = {agent: lambda agent=agent: collect(agent) for agent in COLLECTORS} | {
+        "synthetic": synthetic,
         "neuralwatt": neuralwatt,
         "anthropic": anthropic,
         "typesafe": typesafe,
