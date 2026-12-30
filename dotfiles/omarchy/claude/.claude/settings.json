@@ -28,6 +28,7 @@
     ],
     "defaultMode": "auto"
   },
+  "model": "opus",
   "hooks": {
     "SessionStart": [
       {
@@ -47,7 +48,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/usr/bin/python3 -S ~/Projects/claude-usage-cyd/host/session_hook.py",
+            "command": "/usr/bin/python3 -S ~/Projects/omameter/host/session_hook.py",
             "async": true
           }
         ]
@@ -59,7 +60,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/usr/bin/python3 -S ~/Projects/claude-usage-cyd/host/session_hook.py",
+            "command": "/usr/bin/python3 -S ~/Projects/omameter/host/session_hook.py",
             "async": true
           }
         ]
@@ -70,7 +71,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/usr/bin/python3 -S ~/Projects/claude-usage-cyd/host/session_hook.py",
+            "command": "/usr/bin/python3 -S ~/Projects/omameter/host/session_hook.py",
             "async": true
           }
         ]
@@ -81,7 +82,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/usr/bin/python3 -S ~/Projects/claude-usage-cyd/host/session_hook.py",
+            "command": "/usr/bin/python3 -S ~/Projects/omameter/host/session_hook.py",
             "async": true
           }
         ]
@@ -92,7 +93,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/usr/bin/python3 -S ~/Projects/claude-usage-cyd/host/session_hook.py",
+            "command": "/usr/bin/python3 -S ~/Projects/omameter/host/session_hook.py",
             "async": true
           }
         ]
@@ -103,7 +104,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/usr/bin/python3 -S ~/Projects/claude-usage-cyd/host/session_hook.py",
+            "command": "/usr/bin/python3 -S ~/Projects/omameter/host/session_hook.py",
             "async": true
           }
         ]
@@ -114,7 +115,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/usr/bin/python3 -S ~/Projects/claude-usage-cyd/host/session_hook.py",
+            "command": "/usr/bin/python3 -S ~/Projects/omameter/host/session_hook.py",
             "async": true
           }
         ]
@@ -125,7 +126,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/usr/bin/python3 -S ~/Projects/claude-usage-cyd/host/session_hook.py",
+            "command": "/usr/bin/python3 -S ~/Projects/omameter/host/session_hook.py",
             "async": true
           }
         ]
@@ -177,6 +178,5 @@
   "autoContinueAtUsageLimit": false,
   "teammateMode": "tmux",
   "agentPushNotifEnabled": true,
-  "skipAutoPermissionPrompt": true,
-  "model": "opus"
+  "skipAutoPermissionPrompt": true
 }
