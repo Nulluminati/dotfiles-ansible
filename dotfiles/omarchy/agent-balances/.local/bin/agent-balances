@@ -3,13 +3,16 @@
 
 The panel's own refresh runs without keys, so its Z.ai, Synthetic, OpenCode and
 OpenRouter records only hold local history. This runs the same collectors with
-the key from the keyring and adds NeuralWatt, which has no collector. Each
-result goes to its own file, keyring-<id>.json, which the panel's refresh
-leaves alone. The panel shows any record in that folder.
+the key from the keyring and adds NeuralWatt and the Anthropic API credits,
+which have no collector. Each result goes to its own file, keyring-<id>.json,
+which the panel's refresh leaves alone. The panel shows any record in that
+folder.
 """
 
 import json
 import os
+import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -21,6 +24,7 @@ API_KEY = Path.home() / ".local/bin/api-key"
 OMARCHY = Path(os.environ.get("OMARCHY_PATH") or "/usr/share/omarchy")
 STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
 USAGE = STATE / "omarchy/agents/usage"
+FIREFOX = Path.home() / ".config/mozilla/firefox"
 
 # Panel id, which is also the name of the key: the variable its collector reads.
 COLLECTORS = {
@@ -56,29 +60,78 @@ def collect(agent):
     return {name: record[name] for name in KEPT if name in record} | {"hasLocalStats": False}
 
 
-def neuralwatt():
-    request = urllib.request.Request(
-        "https://api.neuralwatt.com/v1/quota",
-        headers={"Authorization": f"Bearer {read_key('neuralwatt')}", "User-Agent": "agent-balances"},
-    )
+def fetch(url, headers):
+    request = urllib.request.Request(url, headers={"User-Agent": "agent-balances", **headers})
     with urllib.request.urlopen(request, timeout=15) as response:
-        balance = json.load(response)["balance"]
+        return json.load(response)
+
+
+def balance_record(agent, name, remaining, funded):
     return {
         "schemaVersion": 1,
-        "id": "neuralwatt",
-        "name": "NeuralWatt",
+        "id": agent,
+        "name": name,
         "updatedAt": datetime.now(timezone.utc).isoformat(),
         "ready": True,
         "hasLocalStats": False,
+        "tierLabel": "Prepaid",
         "limits": [],
         "balance": {
-            "remaining": float(balance["credits_remaining_usd"]),
-            "funded": float(balance["total_credits_usd"]),
-            "spent": float(balance["credits_used_usd"]),
+            "remaining": remaining,
+            "funded": funded,
+            "spent": max(0.0, funded - remaining),
             "currency": "USD",
             "estimated": False,
         },
     }
+
+
+def neuralwatt():
+    quota = fetch("https://api.neuralwatt.com/v1/quota", {"Authorization": f"Bearer {read_key('neuralwatt')}"})
+    balance = quota["balance"]
+    return balance_record(
+        "neuralwatt", "NeuralWatt", float(balance["credits_remaining_usd"]), float(balance["total_credits_usd"])
+    )
+
+
+def anthropic_cookies():
+    """The two Firefox cookies that the balance needs: the session and the organization.
+
+    Firefox locks its database and keeps recent changes in a second file, so
+    this reads a copy of both, held in memory only for the query.
+    """
+    databases = list(FIREFOX.glob("*/cookies.sqlite"))
+    if not databases:
+        raise RuntimeError("no Firefox profile")
+    database = max(databases, key=lambda path: path.stat().st_mtime)
+    with tempfile.TemporaryDirectory(dir=os.environ["XDG_RUNTIME_DIR"]) as folder:
+        for path in (database, database.with_name("cookies.sqlite-wal")):
+            if path.exists():
+                shutil.copyfile(path, Path(folder) / path.name)
+        connection = sqlite3.connect(Path(folder) / database.name)
+        try:
+            rows = connection.execute(
+                "SELECT name, value FROM moz_cookies WHERE (host, name) IN"
+                " (VALUES ('.platform.claude.com', 'sessionKey'), ('.claude.com', 'lastActiveOrg'))"
+            ).fetchall()
+        finally:
+            connection.close()
+    cookies = dict(rows)
+    if len(cookies) != 2:
+        raise RuntimeError("not signed in to platform.claude.com in Firefox")
+    return cookies["sessionKey"], cookies["lastActiveOrg"]
+
+
+def anthropic():
+    # Anthropic has no API for the balance. This is the address that its
+    # billing page uses, so it can change without notice.
+    session, organization = anthropic_cookies()
+    credits = fetch(
+        f"https://platform.claude.com/api/organizations/{organization}/prepaid/credits",
+        {"Cookie": f"sessionKey={session}", "Accept": "application/json"},
+    )
+    funded = sum(tranche["granted_amount_minor_units"] for tranche in credits.get("tranches") or [])
+    return balance_record("anthropic", "Anthropic API", credits["amount"] / 100, funded / 100)
 
 
 def write(agent, record):
@@ -89,15 +142,28 @@ def write(agent, record):
     os.replace(file.name, USAGE / f"keyring-{agent}.json")
 
 
+def mark_old(agent):
+    """Say beside the name that the last numbers are old."""
+    try:
+        record = json.loads((USAGE / f"keyring-{agent}.json").read_text())
+    except (OSError, ValueError):
+        return
+    write(agent, record | {"tierLabel": "not updated"})
+
+
 def main():
     failed = False
-    sources = {agent: lambda agent=agent: collect(agent) for agent in COLLECTORS} | {"neuralwatt": neuralwatt}
+    sources = {agent: lambda agent=agent: collect(agent) for agent in COLLECTORS} | {
+        "neuralwatt": neuralwatt,
+        "anthropic": anthropic,
+    }
     for agent, source in sources.items():
         # One provider that is down keeps its last record and stops no other.
         try:
             write(agent, source())
         except Exception as error:
             print(f"agent-balances: {agent}: {type(error).__name__}: {error}", file=sys.stderr)
+            mark_old(agent)
             failed = True
     sys.exit(failed)
 

@@ -1,0 +1,51 @@
+#!/usr/bin/python3
+"""Open pi in a terminal on one of a provider's models: pi-provider PROVIDER
+
+It takes the model that pi used last on that provider and still offers, else
+the first one that pi lists.
+"""
+
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+SESSIONS = Path.home() / ".pi/agent/sessions"
+# The Agents panel has one line for OpenCode, and the plan behind it is Go.
+PI_NAMES = {"opencode": "opencode-go"}
+
+
+def offered(provider):
+    # Columns: provider, model, context, and more.
+    output = subprocess.run(["pi", "--list-models", provider], capture_output=True, text=True, timeout=30).stdout
+    rows = [line.split() for line in output.splitlines()]
+    return [row[1] for row in rows if len(row) > 1 and row[0] == provider]
+
+
+def last_used(provider, models):
+    # A model choice and an answer name the model alike, bar the key.
+    used = re.compile(rf'"provider":"{re.escape(provider)}"[^{{}}]*?"model(?:Id)?":"([^"]+)"')
+    for session in sorted(SESSIONS.rglob("*.jsonl"), key=lambda path: path.stat().st_mtime, reverse=True):
+        for model in reversed(used.findall(session.read_text(errors="ignore"))):
+            if model in models:
+                return model
+    return None
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit("Usage: pi-provider PROVIDER")
+    provider = PI_NAMES.get(sys.argv[1], sys.argv[1])
+    models = offered(provider)
+    # Without a key for the provider, pi opens as it was.
+    choice = ["--provider", provider, "--model", last_used(provider, models) or models[0]] if models else []
+    # Agents refuse to trust the home folder, so Omarchy starts them here too.
+    work = Path.home() / "Work"
+    if Path.cwd() == Path.home() and work.is_dir():
+        os.chdir(work)
+    os.execvp("omarchy-launch-tui", ["omarchy-launch-tui", "--app-id=org.omarchy.agent", "pi", *choice])
+
+
+if __name__ == "__main__":
+    main()
