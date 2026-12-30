@@ -79,9 +79,11 @@ next_workspace = ["prefix+shift+n", "alt+down"]
 accent = "blue"
 status_indicators = "symbols"
 
-# tmux drew single-line dividers between adjacent panes and no outer frame
-pane_gaps = false
-pane_outer_borders = false
+# Frame every pane and keep a gap between them, as in shared/herdr. Omarchy
+# draws single lines between panes and no outer frame, like tmux.
+pane_borders = "always"
+pane_gaps = true
+pane_outer_borders = true
 
 # tmux had no scrollbar column beside its panes
 pane_scrollbars = false
