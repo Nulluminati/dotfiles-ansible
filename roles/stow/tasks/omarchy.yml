@@ -51,3 +51,15 @@
   tags:
     - stow
     - dotfiles
+
+# The units are in the agent-balances package, linked above.
+- name: Enable the timer that updates the Agents panel
+  ansible.builtin.systemd_service:
+    scope: user
+    name: agent-balances.timer
+    daemon_reload: true
+    enabled: true
+    state: started
+  tags:
+    - stow
+    - dotfiles

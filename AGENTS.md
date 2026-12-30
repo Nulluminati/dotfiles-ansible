@@ -64,7 +64,7 @@ Ad-hoc scripts to check something are fine, but do not commit them.
 The playbook never handles API keys. They live in KeePassXC, in a group named `API Keys`, and `api-key load DATABASE` copies them into the system keyring (the default keyring on Omarchy, Keychain on macOS).
 
 - Read a key with `api-key NAME` where it is used, for that one command. Do not export keys from a shell config or write them to a file
-- The fish commands call `api-key` directly, Pi calls it from `~/.pi/agent/auth.json`, and llm uses the plugin in `roles/llm/files/llm-keyring`
+- The fish commands and `agent-balances` (the Omarchy Agents panel) call `api-key` directly, Pi calls it from `~/.pi/agent/auth.json`, and llm uses the plugin in `roles/llm/files/llm-keyring`
 - Older clones may still have a `secrets.yml`. Nothing reads it; never commit it
 
 ## Secret scanning

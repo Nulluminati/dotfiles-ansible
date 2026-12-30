@@ -1,0 +1,6 @@
+[Unit]
+Description=Update AI limits and balances for the Omarchy Agents panel
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/agent-balances

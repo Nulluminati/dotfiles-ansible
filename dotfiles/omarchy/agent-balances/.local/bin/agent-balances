@@ -1,0 +1,106 @@
+#!/usr/bin/python3
+"""Feed the Omarchy Agents panel with limits and balances that need an API key.
+
+The panel's own refresh runs without keys, so its Z.ai, Synthetic, OpenCode and
+OpenRouter records only hold local history. This runs the same collectors with
+the key from the keyring and adds NeuralWatt, which has no collector. Each
+result goes to its own file, keyring-<id>.json, which the panel's refresh
+leaves alone. The panel shows any record in that folder.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+API_KEY = Path.home() / ".local/bin/api-key"
+OMARCHY = Path(os.environ.get("OMARCHY_PATH") or "/usr/share/omarchy")
+STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+USAGE = STATE / "omarchy/agents/usage"
+
+# Panel id, which is also the name of the key: the variable its collector reads.
+COLLECTORS = {
+    "zai": "ZAI_API_KEY",
+    "synthetic": "SYNTHETIC_API_KEY",
+    "opencode": "OPENCODE_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+}
+
+# The rest of a collector's record is local history, which the panel already
+# counts from its own copy.
+KEPT = (
+    "schemaVersion", "id", "name", "updatedAt", "ready", "tierLabel", "limits", "limitsStale",
+    "limitsFetchedAt", "balance", "usageStatusText", "authHelpText",
+)
+
+
+def read_key(name):
+    result = subprocess.run([API_KEY, name], capture_output=True, text=True, timeout=30)
+    key = result.stdout.strip()
+    if result.returncode or not key:
+        raise RuntimeError(f"no key named {name} in the keyring")
+    return key
+
+
+def collect(agent):
+    result = subprocess.run(
+        [OMARCHY / f"bin/omarchy-agent-usage-{agent}", "--limits-only"],
+        env={**os.environ, "OMARCHY_PATH": str(OMARCHY), COLLECTORS[agent]: read_key(agent)},
+        capture_output=True, text=True, timeout=120, check=True,
+    )
+    record = json.loads(result.stdout)
+    return {name: record[name] for name in KEPT if name in record} | {"hasLocalStats": False}
+
+
+def neuralwatt():
+    request = urllib.request.Request(
+        "https://api.neuralwatt.com/v1/quota",
+        headers={"Authorization": f"Bearer {read_key('neuralwatt')}", "User-Agent": "agent-balances"},
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        balance = json.load(response)["balance"]
+    return {
+        "schemaVersion": 1,
+        "id": "neuralwatt",
+        "name": "NeuralWatt",
+        "updatedAt": datetime.now(timezone.utc).isoformat(),
+        "ready": True,
+        "hasLocalStats": False,
+        "limits": [],
+        "balance": {
+            "remaining": float(balance["credits_remaining_usd"]),
+            "funded": float(balance["total_credits_usd"]),
+            "spent": float(balance["credits_used_usd"]),
+            "currency": "USD",
+            "estimated": False,
+        },
+    }
+
+
+def write(agent, record):
+    # The panel watches the file, so it must never see half of one.
+    USAGE.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=USAGE, prefix=f".{agent}.", delete=False) as file:
+        json.dump(record, file)
+    os.replace(file.name, USAGE / f"keyring-{agent}.json")
+
+
+def main():
+    failed = False
+    sources = {agent: lambda agent=agent: collect(agent) for agent in COLLECTORS} | {"neuralwatt": neuralwatt}
+    for agent, source in sources.items():
+        # One provider that is down keeps its last record and stops no other.
+        try:
+            write(agent, source())
+        except Exception as error:
+            print(f"agent-balances: {agent}: {type(error).__name__}: {error}", file=sys.stderr)
+            failed = True
+    sys.exit(failed)
+
+
+if __name__ == "__main__":
+    main()
