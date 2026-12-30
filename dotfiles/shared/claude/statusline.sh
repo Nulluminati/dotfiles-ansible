@@ -85,9 +85,9 @@ CWD=$(echo "$input" | jq -r '.workspace.current_dir // .cwd // "."')
 # Calculate context color based on percentage
 context_color() {
     local pct=$1
-    if (( $(echo "$pct >= 90" | bc -l 2>/dev/null || echo "0") )); then
+    if awk -v p="$pct" 'BEGIN { exit !(p + 0 >= 90) }'; then
         fg_red
-    elif (( $(echo "$pct >= 70" | bc -l 2>/dev/null || echo "0") )); then
+    elif awk -v p="$pct" 'BEGIN { exit !(p + 0 >= 70) }'; then
         fg_yellow
     else
         fg_green
@@ -98,9 +98,9 @@ context_color() {
 fmt_num() {
     local num=$1
     if (( num >= 1000000 )); then
-        echo "$(echo "scale=1; $num/1000000" | bc 2>/dev/null || echo "$((num/1000000))")m"
+        awk -v n="$num" 'BEGIN { printf "%.1fm\n", int(n / 100000) / 10 }'
     elif (( num >= 1000 )); then
-        echo "$(echo "scale=1; $num/1000" | bc 2>/dev/null || echo "$((num/1000))")k"
+        awk -v n="$num" 'BEGIN { printf "%.1fk\n", int(n / 100) / 10 }'
     else
         echo "$num"
     fi
@@ -132,7 +132,7 @@ rate_limit_window() {
     local label=$1
     local used=$2
     local reset=$3
-    local left=$(printf '%.0f' "$(echo "100 - $used" | bc -l)")
+    local left=$(awk -v u="$used" 'BEGIN { printf "%.0f", 100 - u }')
     (( left < 0 )) && left=0
 
     echo -n "$(fg_white)${label}:$(reset) $(context_color "$used")${left}% left$(reset)"
