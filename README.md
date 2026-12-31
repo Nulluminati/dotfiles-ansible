@@ -6,7 +6,6 @@
  - [introduction](#dotfiles)
  - [tools](#tools)
  - [installation](#installation)
- - [previews](#previews)
  - [license](#license)
 
 
@@ -93,13 +92,6 @@ cd ~/Projects/homelab
 mise trust
 mise install
 ```
-
-## Previews
-🧛
-![](https://github.com/nulluminati/dotfiles-ansible/blob/main/previews/preview-2.png?raw=true)
-
-![](https://github.com/nulluminati/dotfiles-ansible/blob/main/previews/preview.png?raw=true)
-
 
 ## License
 <p align="center">
