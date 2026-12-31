@@ -140,6 +140,7 @@ One standard: bun (`bun.lock`), biome for lint and format, vitest, `tsc` for typ
 
 ```bash
 bun init --minimal --yes
+bun pm pkg set packageManager="bun@$(bun --version)"
 bun add --dev @biomejs/biome typescript vitest @types/node husky lint-staged
 bunx biome init
 bunx husky init
@@ -175,6 +176,8 @@ bunx --no-install lint-staged && bun run check
 ```
 
 `lint-staged` in `package.json`: `{"*.{ts,js,mjs,json,jsonc}": "biome check --write --no-errors-on-unmatched"}`.
+
+`packageManager` pins the bun version for CI. Dependabot does not update it, so change it by hand.
 
 Run the tests with `bun run test`. `bun test` starts the test runner of bun, not vitest.
 

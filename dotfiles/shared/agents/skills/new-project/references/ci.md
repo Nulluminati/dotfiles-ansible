@@ -12,6 +12,16 @@
 - Every `actions/checkout` sets `persist-credentials: false`, so later steps cannot use the token in `.git/config`.
 - Do not use `gitleaks/gitleaks-action`. The standard job downloads a pinned gitleaks release and checks its SHA-256, and needs no extra token permission.
 
+## Use trusted actions only
+
+An action runs code from another repository in our CI. Before you add one, check these points and tell the user the result:
+
+1. The owner. Use actions from GitHub (`actions/*`) or from the maker of the tool, such as `astral-sh/setup-uv` and `oven-sh/setup-bun`.
+2. What it downloads when it runs, and if it checks the download.
+3. The permissions that it needs. Prefer an action that works with `contents: read`.
+
+Prefer a `run:` step when it does the same work. For any other owner, ask the user first. The Rust job below uses two actions from individual developers, `dtolnay/rust-toolchain` and `Swatinem/rust-cache`: tell the user before you add them.
+
 ## Pin an action
 
 Resolve the SHA when you write the workflow. Do not copy a SHA from this file without a check; it can be old.
@@ -138,9 +148,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Install bun
+        # Installs the bun version from packageManager in package.json.
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: "latest"
       - name: Install dependencies
         run: bun ci
       - name: Run the checks
@@ -148,6 +157,45 @@ jobs:
 
   # secrets: the gitleaks job above
 ```
+
+### Weekly security audit
+
+Dependabot opens version updates for bun, but no security updates, and the dependency graph of GitHub does not read `bun.lock`. The file `.github/workflows/audit.yml` fills that gap:
+
+```yaml
+name: Audit
+
+"on":
+  schedule:
+    - cron: "17 9 * * 1"
+  push:
+    branches: [main]
+    paths: ["bun.lock"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Vulnerable packages (bun audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install bun
+        # Installs the bun version from packageManager in package.json.
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Look for vulnerable packages
+        run: bun audit
+```
+
+- It is a separate workflow, so a new advisory does not block a pull request that did not cause it. Do not add it to the required checks.
+- To fix a finding, run `bun audit fix`, then the local checks, and commit `bun.lock`.
+- GitHub stops the schedule of a public repository after 60 days without activity. Start it again on the Actions page.
 
 ## Rust check job
 
@@ -198,7 +246,7 @@ jobs:
 
 `.github/dependabot.yml` has one entry for `github-actions` and one for the language. Each entry is weekly, uses the `chore(deps)` commit prefix, and groups minor and patch updates into one PR. Major updates come as one PR each.
 
-The language entry uses `uv` (Python), `bun` (TypeScript) or `cargo` (Rust). For bun, Dependabot opens version updates but no security updates. Run `bun audit` to find vulnerable packages.
+The language entry uses `uv` (Python), `bun` (TypeScript) or `cargo` (Rust). For bun, also add the weekly security audit above.
 
 ```yaml
 version: 2

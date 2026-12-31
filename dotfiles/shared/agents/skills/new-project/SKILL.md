@@ -12,7 +12,7 @@ Files next to this `SKILL.md`:
 | File | Content |
 |---|---|
 | `references/github.md` | `gh` commands for the repo settings, security, rulesets and required checks |
-| `references/ci.md` | `ci.yml` per language, the gitleaks job, action pinning, `dependabot.yml` |
+| `references/ci.md` | `ci.yml` per language, the gitleaks job, trusted actions and pinning, the bun `audit.yml`, `dependabot.yml` |
 | `references/structure.md` | Files and docs every repo has, `.pi/` and `.claude/`, tooling per language |
 | `templates/ruleset-main.json` | The `main` ruleset, without the status checks |
 | `templates/ruleset-release-tags.json` | The `release tags` ruleset |
@@ -43,7 +43,7 @@ Each step is safe to run again. Each step says how to check that it is already d
 
 1. **Local repo.** `git init -b main <path>` (a second run reports "Reinitialized" and changes nothing). Add the remote now, because herdboard names the board from it: `git -C <path> remote get-url origin || git -C <path> remote add origin git@github.com:<owner>/<name>.git`.
 2. **Structure and tooling.** Write the files in `references/structure.md` for the language: `AGENTS.md`, `CLAUDE.md`, `README.md`, `LICENSE`, `.gitignore`, `.gitattributes`, `.pi/sandbox.json`, and the tooling config. Do not overwrite a file that exists; compare it with the standard instead.
-3. **CI and Dependabot.** Write `.github/workflows/ci.yml` and `.github/dependabot.yml` from `references/ci.md`. Resolve each action SHA at that moment; do not copy old SHAs.
+3. **CI and Dependabot.** Write `.github/workflows/ci.yml` and `.github/dependabot.yml` from `references/ci.md`, and `.github/workflows/audit.yml` for TypeScript. Resolve each action SHA at that moment; do not copy old SHAs.
 4. **Check locally.** Run the language's lint, format, type and test commands from `references/structure.md`. Run `gitleaks git --redact --no-banner .`. Fix every failure before the first commit.
 5. **First commit.** `git add -A && git commit -m "chore: initial commit"` when `git rev-parse HEAD` fails (no commit yet). Never use `--no-verify`.
 6. **herdboard board.** Run `herdboard -C <path> --json init`. The error "already has a board" means the step is done.

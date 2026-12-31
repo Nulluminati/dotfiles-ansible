@@ -198,6 +198,18 @@ def check_rust_ci(text):
     return findings
 
 
+def check_bun_audit(text):
+    area = "tooling"
+    if text is None:
+        return [fail(area, ".github/workflows/audit.yml is missing")]
+    findings = []
+    if not re.search(r"^\s+schedule:", text, re.MULTILINE):
+        findings.append(fail(area, "audit.yml has no schedule"))
+    if not re.search(r"\bbun audit\b", text):
+        findings.append(fail(area, "audit.yml does not run 'bun audit'"))
+    return findings
+
+
 # --- Dependabot -------------------------------------------------------------------------------
 
 
@@ -240,8 +252,12 @@ def _python_dev_dependencies(root):
     return {re.split(r"[\s<>=!~;\[]", d, maxsplit=1)[0].lower() for d in deps}
 
 
+def _package_json(root):
+    return json.loads((root / "package.json").read_text())
+
+
 def _package_dependencies(root):
-    data = json.loads((root / "package.json").read_text())
+    data = _package_json(root)
     return set(data.get("devDependencies", {})) | set(data.get("dependencies", {}))
 
 
@@ -279,6 +295,8 @@ def check_files(root, ecosystems, publishes):
                 findings.append(fail("tooling", f"{name} is missing"))
         if (root / "package-lock.json").exists():
             findings.append(fail("tooling", "package-lock.json is present: the standard is bun"))
+        if not re.fullmatch(r"bun@\d+\.\d+\.\d+", _package_json(root).get("packageManager", "")):
+            findings.append(fail("tooling", "package.json does not pin bun in packageManager, such as bun@1.4.5"))
         deps = _package_dependencies(root)
         for tool in ["@biomejs/biome", "vitest", "typescript", "husky"]:
             if tool not in deps:
@@ -347,6 +365,8 @@ def audit(root, repo_name):
     findings += check_files(root, ecosystems, publishes)
     if "cargo" in ecosystems:
         findings += check_rust_ci(ci)
+    if "bun" in ecosystems:
+        findings += check_bun_audit(read(root, ".github/workflows/audit.yml"))
     return findings
 
 

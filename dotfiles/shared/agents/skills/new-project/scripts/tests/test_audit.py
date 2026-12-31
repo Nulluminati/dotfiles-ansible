@@ -290,7 +290,7 @@ class FilesTest(unittest.TestCase):
         (self.root / ".husky").mkdir()
         tools = ["@biomejs/biome", "husky", "typescript", "vitest"]
         for name, text in {
-            "package.json": json.dumps({"devDependencies": dict.fromkeys(tools, "1.0.0")}),
+            "package.json": json.dumps({"packageManager": "bun@1.4.5", "devDependencies": dict.fromkeys(tools, "1.0.0")}),
             "bun.lock": "",
             "biome.json": "{}\n",
             "tsconfig.json": "{}\n",
@@ -316,8 +316,28 @@ class FilesTest(unittest.TestCase):
             [
                 "bun.lock is missing",
                 "package-lock.json is present: the standard is bun",
+                "package.json does not pin bun in packageManager, such as bun@1.4.5",
                 "package.json has no @biomejs/biome dependency",
             ],
+        )
+
+    def test_unpinned_bun_fails(self):
+        self.write_typescript_repo()
+        for version in ["bun@latest", "bun@1", "npm@11.0.0"]:
+            package = json.loads((self.root / "package.json").read_text())
+            (self.root / "package.json").write_text(json.dumps({**package, "packageManager": version}))
+            self.assertEqual(
+                messages(audit.check_files(self.root, ["bun"], publishes=False)),
+                ["package.json does not pin bun in packageManager, such as bun@1.4.5"],
+            )
+
+    def test_bun_audit_workflow(self):
+        good = '"on":\n  schedule:\n    - cron: "17 9 * * 1"\njobs:\n  audit:\n    steps:\n      - run: bun audit\n'
+        self.assertEqual(audit.check_bun_audit(good), [])
+        self.assertEqual(messages(audit.check_bun_audit(None)), [".github/workflows/audit.yml is missing"])
+        self.assertEqual(
+            messages(audit.check_bun_audit('"on":\n  push:\njobs: {}\n')),
+            ["audit.yml has no schedule", "audit.yml does not run 'bun audit'"],
         )
 
     def test_rust_ci_commands(self):
