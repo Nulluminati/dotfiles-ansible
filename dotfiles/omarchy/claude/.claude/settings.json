@@ -20,11 +20,18 @@
       "Read(**/secrets/*)",
       "Read(**/credentials/*)",
       "Read(**/.aws/**)",
-      "Read(**/.ssh/**)"
+      "Read(**/.ssh/**)",
+      "Read(~/.local/share/signal-cli/**)",
+      "Read(~/.local/state/signal-chat/**)",
+      "Edit(~/.config/signal-chat/**)"
     ],
     "ask": [
       "mcp__claude_ai_Slack__slack_send_message",
-      "Bash(gh pr close *)"
+      "Bash(gh pr close *)",
+      "Bash(signal-chat send *)",
+      "Bash(*/signal-chat send *)",
+      "Bash(signal-cli *)",
+      "Bash(*/signal-cli *)"
     ],
     "defaultMode": "auto"
   },

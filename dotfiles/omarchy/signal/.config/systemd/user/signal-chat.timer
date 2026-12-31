@@ -1,0 +1,10 @@
+[Unit]
+Description=Get the new Signal messages every day, so Signal keeps the linked device
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

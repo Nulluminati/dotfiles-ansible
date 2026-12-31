@@ -12,6 +12,7 @@ omarchy_packages:
   - git-delta
   - github-cli
   - gitleaks
+  - gurk # Signal in the terminal
   - keepassxc
   - kubectl
   - libappindicator # Tray icon of Dropbox

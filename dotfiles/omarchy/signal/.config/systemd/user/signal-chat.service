@@ -1,0 +1,6 @@
+[Unit]
+Description=Get the new Signal messages for signal-chat
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/signal-chat sync

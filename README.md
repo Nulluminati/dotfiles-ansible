@@ -34,6 +34,7 @@ Terminal
 - Fish Shell
 - Starship
 - Yazi
+- gurk (Omarchy), a Signal client
 
 Editors
 - Sublime Text (macOS)
@@ -42,6 +43,7 @@ AI tooling
 - Claude Code
 - Codex
 - Pi
+- `signal-chat` (Omarchy), which lets Claude Code read and send Signal messages in the chats on a list. Set it up with `signal-chat link`, then `signal-chat allow`
 - Herdr, plus the plugins from [herdr-extensions](https://github.com/nulluminati/herdr-extensions)
 - Hunk
 - llm
