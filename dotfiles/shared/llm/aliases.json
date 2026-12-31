@@ -41,8 +41,8 @@
   "nKimi7": "neuralwatt/Kimi-K2.7-Code",
   "nKimi6": "neuralwatt/Kimi-K2.6",
   "nKimi6f": "neuralwatt/Kimi-K2.6-Fast",
-  "nQ35": "neuralwatt/Qwen3.6-35B",
-  "nQ35f": "neuralwatt/Qwen3.6-35B-Fast",
+  "nQ35": "neuralwatt/Qwen4-35B",
+  "nQ35f": "neuralwatt/Qwen4-35B-Fast",
   "nQ397": "neuralwatt/Qwen3.5-397B",
   "nQ397f": "neuralwatt/Qwen3.5-397B-Fast"
 }

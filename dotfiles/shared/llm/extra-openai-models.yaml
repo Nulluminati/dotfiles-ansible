@@ -187,13 +187,13 @@
   api_base: "https://api.neuralwatt.com/v1"
   api_key_name: neuralwatt
   vision: true
-- model_id: neuralwatt/Qwen3.6-35B
-  model_name: qwen3.6-35b
+- model_id: neuralwatt/Qwen4-35B
+  model_name: qwen4-35b
   api_base: "https://api.neuralwatt.com/v1"
   api_key_name: neuralwatt
   vision: true
-- model_id: neuralwatt/Qwen3.6-35B-Fast
-  model_name: qwen3.6-35b-fast
+- model_id: neuralwatt/Qwen4-35B-Fast
+  model_name: qwen4-35b-fast
   api_base: "https://api.neuralwatt.com/v1"
   api_key_name: neuralwatt
   vision: true
