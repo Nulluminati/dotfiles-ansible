@@ -38,6 +38,9 @@ trust_level = "trusted"
 [projects."/home/natekift/Projects/pi-extensions"]
 trust_level = "trusted"
 
+[projects."/home/natekift/Projects/omameter"]
+trust_level = "trusted"
+
 [hooks.state]
 
 [hooks.state."/home/natekift/.codex/hooks.json:session_start:0:0"]
@@ -45,3 +48,18 @@ trusted_hash = "sha256:cdb45465c937a59b479d2e100e37d477d6c5884cc718fd2c4d65b4a65
 
 [hooks.state."/Users/natekift/.codex/hooks.json:session_start:0:0"]
 trusted_hash = "sha256:cdb45465c937a59b479d2e100e37d477d6c5884cc718fd2c4d65b4a6570f3d7a"
+
+[hooks.state."/home/natekift/.codex/hooks.json:permission_request:0:0"]
+trusted_hash = "sha256:60a963d6dfa24b161d49d790885ca3d5e9267bd575932a7354071415478055e2"
+
+[hooks.state."/home/natekift/.codex/hooks.json:post_tool_use:0:0"]
+trusted_hash = "sha256:8e1a15b354777b7758fa00df46bbb5977d8f2dee12be5480f939eb6cf6922c14"
+
+[hooks.state."/home/natekift/.codex/hooks.json:user_prompt_submit:0:0"]
+trusted_hash = "sha256:fb76642817e3b43e146afac3b27d63e597b001682be427d3c465452752dd9b3a"
+
+[hooks.state."/home/natekift/.codex/hooks.json:stop:0:0"]
+trusted_hash = "sha256:558785432831d5ece6d2c743452c29290168a275f6dc8bc4002efe611eb6caf1"
+
+[hooks.state."/home/natekift/.codex/hooks.json:interrupt:0:0"]
+trusted_hash = "sha256:dc0095026b21411b762483699f98557d3e1c70c9cd1d3347261c67f6ed6552e9"
