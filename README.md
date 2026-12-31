@@ -67,6 +67,8 @@ Run `./bin/setup -s` to repeat only the sign-ins.
 
 The API keys come from a KeePassXC group named `API Keys` with one entry per key: the title is the key's name (`zai`, `synthetic`, `openai`, ...) and the password is the key. When a key changes, run `api-key load ~/Dropbox/Passwords.kdbx`.
 
+To see what differs between two copies of the database, run `keepass-diff OLD.kdbx NEW.kdbx`. It changes nothing and never prints passwords.
+
 ### Updates
 
 `./bin/setup -u` updates everything: first the tools from uv, bun, Fisher, the `gh` extensions, agent skills, `llm` plugins and the Herdr and Hunk plugins, then the system with `omarchy update` (Homebrew on macOS). The clones of `herdr-extensions`, `herdboard` and `pi-extensions` stay as they are, so pull those yourself.

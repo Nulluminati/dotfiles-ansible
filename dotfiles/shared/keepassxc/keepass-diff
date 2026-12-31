@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Show what differs between two KeePassXC databases. Read-only.
+
+It names the entries and fields that differ. It shows the values of titles, user
+names and URLs only. Passwords, notes and other fields are never printed, and the
+decrypted data stays in memory.
+
+Exit status: 0 the databases have the same entries, 1 they differ, 2 an error.
+"""
+
+import argparse
+import base64
+import datetime
+import getpass
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from collections import Counter
+
+MAC_CLI = "/Applications/KeePassXC.app/Contents/MacOS/keepassxc-cli"
+CLI = shutil.which("keepassxc-cli") or MAC_CLI
+SHOWN_FIELDS = ["Title", "UserName", "URL"]
+SETTINGS = ["IconID", "CustomIconUUID", "ForegroundColor", "BackgroundColor", "OverrideURL", "AutoType", "CustomData"]
+
+
+class CliError(Exception):
+    pass
+
+
+def parse_time(text):
+    """KeePassXC stores seconds since year 1 in base64, or an ISO time in older files."""
+    if "T" in text and text.endswith("Z") and "-" in text:
+        return datetime.datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ")
+    seconds = int.from_bytes(base64.b64decode(text), "little")
+    return datetime.datetime(1, 1, 1) + datetime.timedelta(seconds=seconds)
+
+
+class Database:
+    def __init__(self, name, path, key_file):
+        self.name = name
+        self.path = path
+        self.options = ["-q"] + (["-k", key_file] if key_file else [])
+
+    def cli(self, command, *args):
+        result = subprocess.run(
+            [CLI, command, *self.options, self.path, *args],
+            input=(self.password + "\n").encode(),
+            capture_output=True,
+            check=False,
+        )
+        if result.returncode != 0:
+            # With -q, keepassxc-cli gives no reason when it cannot open a database
+            raise CliError(result.stderr.decode(errors="replace").strip() or "wrong password or key file")
+        return result.stdout
+
+    def load(self, password):
+        self.password = password
+        root = ET.fromstring(self.cli("export")).find("Root")
+        self.entries = {}
+        # The root group is not part of an entry's path in keepassxc-cli
+        self._read_group(root.find("Group"), "")
+        self.paths = Counter(entry["path"] for entry in self.entries.values())
+        self.deleted = {
+            item.findtext("UUID"): parse_time(item.findtext("DeletionTime"))
+            for item in root.iterfind("DeletedObjects/DeletedObject")
+        }
+
+    def _read_group(self, group, path):
+        for element in group.iterfind("Entry"):
+            fields = {s.findtext("Key"): s.findtext("Value") or "" for s in element.iterfind("String")}
+            times = element.find("Times")
+            expires = times.findtext("Expires") == "True"
+            settings = [element.find(name) for name in SETTINGS]
+            self.entries[element.findtext("UUID")] = {
+                "group": path or "/",
+                "path": path + fields.get("Title", ""),
+                "fields": fields,
+                "attachments": {b.findtext("Key") for b in element.iterfind("Binary")},
+                "tags": element.findtext("Tags") or "",
+                "expiry": times.findtext("ExpiryTime") if expires else "",
+                "settings": [ET.tostring(s).strip() for s in settings if s is not None],
+                "modified": parse_time(times.findtext("LastModificationTime")),
+            }
+        for child in group.iterfind("Group"):
+            self._read_group(child, f"{path}{child.findtext('Name')}/")
+
+    def attachment(self, entry, name):
+        # keepassxc-cli finds an entry by path, so the path must name one entry
+        if self.paths[entry["path"]] > 1:
+            raise CliError("another entry has the same path")
+        return self.cli("attachment-export", "--stdout", entry["path"], name)
+
+
+def compare_attachments(old, new, a, b):
+    lines = []
+    for name in sorted(a["attachments"] | b["attachments"]):
+        if name not in b["attachments"]:
+            lines.append(f"attachment {name}: only in OLD")
+        elif name not in a["attachments"]:
+            lines.append(f"attachment {name}: only in NEW")
+        elif a["modified"] != b["modified"]:
+            try:
+                if old.attachment(a, name) != new.attachment(b, name):
+                    lines.append(f"attachment {name}: differs")
+            except CliError as error:
+                lines.append(f"attachment {name}: could not compare ({error})")
+    return lines
+
+
+def compare(old, new, a, b):
+    lines = []
+    if a["group"] != b["group"]:
+        lines.append(f"group: {a['group']} -> {b['group']}")
+    for name in sorted(a["fields"].keys() | b["fields"].keys()):
+        before, after = a["fields"].get(name, ""), b["fields"].get(name, "")
+        if before == after:
+            continue
+        if name in SHOWN_FIELDS:
+            lines.append(f"{name}: {before or '(empty)'} -> {after or '(empty)'}")
+        elif not before or not after:
+            lines.append(f"{name}: only in {'OLD' if before else 'NEW'}")
+        else:
+            lines.append(f"{name}: differs")
+    lines += compare_attachments(old, new, a, b)
+    for name in ["tags", "expiry", "settings"]:
+        if a[name] != b[name]:
+            lines.append(f"{name}: differs")
+    return lines
+
+
+def newer(a, b):
+    if a["modified"] == b["modified"]:
+        return "same change time"
+    side, entry = ("OLD", a) if a["modified"] > b["modified"] else ("NEW", b)
+    return f"{side} is newer, {entry['modified']:%Y-%m-%d}"
+
+
+def print_only_in(here, there):
+    entries = [(e["path"], uuid, e) for uuid, e in here.entries.items() if uuid not in there.entries]
+    print(f"\nOnly in {here.name} ({len(entries)})")
+    for path, uuid, entry in sorted(entries, key=lambda item: item[:2]):
+        note = f"changed {entry['modified']:%Y-%m-%d}"
+        if uuid in there.deleted:
+            note += f", deleted from {there.name} {there.deleted[uuid]:%Y-%m-%d}"
+        print(f"  {path}  ({note})")
+    return len(entries)
+
+
+def load_all(databases):
+    """Ask for a password. Try it on each database, and ask again only when it does not fit."""
+    password = None
+    for database in databases:
+        if password is not None:
+            try:
+                database.load(password)
+                continue
+            except CliError:
+                print(f"{database.name} has another password.", file=sys.stderr)
+        for _ in range(3):
+            password = getpass.getpass(f"KeePassXC password for {database.name}: ")
+            try:
+                database.load(password)
+                break
+            except CliError as error:
+                print(f"{database.name}: {error}", file=sys.stderr)
+        else:
+            sys.exit(2)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Show what differs between two KeePassXC databases. Read-only.")
+    parser.add_argument("old", metavar="OLD")
+    parser.add_argument("new", metavar="NEW")
+    parser.add_argument("-k", "--key-file", help="key file, if the databases use one")
+    args = parser.parse_args()
+    if not shutil.which(CLI):
+        parser.error("keepassxc-cli is not installed")
+    for path in [args.old, args.new, args.key_file]:
+        try:
+            if path:
+                open(path, "rb").close()
+        except OSError as error:
+            parser.error(str(error))
+
+    old = Database("OLD", args.old, args.key_file)
+    new = Database("NEW", args.new, args.key_file)
+    load_all([old, new])
+
+    print(f"OLD  {old.path}  ({len(old.entries)} entries)")
+    print(f"NEW  {new.path}  ({len(new.entries)} entries)")
+    count = print_only_in(old, new) + print_only_in(new, old)
+
+    shared = old.entries.keys() & new.entries.keys()
+    different = []
+    for uuid in shared:
+        a, b = old.entries[uuid], new.entries[uuid]
+        lines = compare(old, new, a, b)
+        if lines:
+            different.append((b["path"], uuid, newer(a, b), lines))
+    print(f"\nDifferent ({len(different)})")
+    for path, _, age, lines in sorted(different):
+        print(f"  {path}  ({age})")
+        for line in lines:
+            print(f"    {line}")
+    print(f"\nThe same: {len(shared) - len(different)}")
+    return 1 if count + len(different) else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (KeyboardInterrupt, EOFError):
+        print(file=sys.stderr)
+        sys.exit(2)
