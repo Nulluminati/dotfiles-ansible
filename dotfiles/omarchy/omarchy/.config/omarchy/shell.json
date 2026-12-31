@@ -17,29 +17,24 @@
       ],
       "centerEnd": [
         {
+          "id": "omarchy.elsewhen",
           "cities": [
             {
               "name": "Vancouver",
               "zone": "America/Vancouver"
             },
             {
-              "name": "Sao Paulo",
-              "zone": "America/Sao_Paulo"
+              "name": "Reno",
+              "zone": "America/Los_Angeles",
+              "lat": 39.52963,
+              "lon": -119.8138,
+              "region": "Nevada, US"
             },
             {
               "name": "London",
               "zone": "Europe/London"
-            },
-            {
-              "name": "Dubai",
-              "zone": "Asia/Dubai"
-            },
-            {
-              "name": "Tokyo",
-              "zone": "Asia/Tokyo"
             }
-          ],
-          "id": "omarchy.elsewhen"
+          ]
         },
         {
           "id": "omarchy.weather"
@@ -58,6 +53,9 @@
       ],
       "right": [
         {
+          "id": "nulluminati.system-load"
+        },
+        {
           "id": "omarchy.tray"
         },
         {
@@ -68,9 +66,6 @@
         },
         {
           "id": "omarchy.keyboard-layout"
-        },
-        {
-          "id": "nulluminati.system-load"
         },
         {
           "id": "nulluminati.agents"
@@ -99,7 +94,7 @@
     "position": "top"
   },
   "dock": {
-    "background": "auto",
+    "background": "glassy",
     "pinned": [
       "folio",
       "firefox",
