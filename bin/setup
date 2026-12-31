@@ -135,8 +135,9 @@ sign_in() {
         if [ -n "$have_database" ]; then
             open_keepassxc
         fi
+        # The workflow scope lets git push changes to .github/workflows.
         # The playbook skips the gh extensions until gh is signed in
-        if ! gh auth login --hostname github.com --git-protocol https --web ||
+        if ! gh auth login --hostname github.com --git-protocol https --web --scopes workflow ||
             ! ansible-playbook -i "$ROOTPATH/hosts" "$ROOTPATH/bootstrap.yml" --tags gh; then
             missing="$missing GitHub"
         fi
