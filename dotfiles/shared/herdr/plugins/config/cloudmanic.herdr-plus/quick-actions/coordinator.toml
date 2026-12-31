@@ -1,0 +1,4 @@
+name = "Coordinator"
+description = "Focus the coordinator agent, or start it in ~/Projects"
+type = "command"
+command = '"$HOME/.agents/skills/coordinator/scripts/open.sh"'

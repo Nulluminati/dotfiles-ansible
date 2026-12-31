@@ -39,7 +39,7 @@ Use the component that must change, not the place where you saw the symptom.
 | Herdr plugins: agent-icons, auto-title, codex-usage, default-layout, peer-review, resource-usage, workflow | `~/Projects/herdr-extensions/plugins/<name>` | `nulluminati-herdr-extensions` |
 | Skills that herdr-extensions plugins ship (`peer-review`) | `~/Projects/herdr-extensions/plugins/<name>/skills` | `nulluminati-herdr-extensions` |
 | Global agent instructions (`~/.agents/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.pi/agent/AGENTS.md`) | `dotfiles/shared/agents/AGENTS.md` | `nulluminati-dotfiles-ansible` |
-| Skills in this repository (`clarity`, `herdr`, `show-docs`, `quick-wins`, `speak`, `harness-triage`, `new-project`) | `dotfiles/shared/agents/skills/<name>` | `nulluminati-dotfiles-ansible` |
+| Skills in this repository (`clarity`, `coordinator`, `herdr`, `show-docs`, `quick-wins`, `speak`, `harness-triage`, `new-project`) | `dotfiles/shared/agents/skills/<name>` | `nulluminati-dotfiles-ansible` |
 | Skills from the skills CLI (`.skill-lock.json`, `agent_skills` in the `ai_tooling` role) | upstream repositories | `nulluminati-dotfiles-ansible`, for the choice or the version |
 | Claude Code settings, hooks, status line | `dotfiles/omarchy/claude/.claude/`, `dotfiles/shared/claude/` | `nulluminati-dotfiles-ansible` |
 | pi settings, models, small-model and worker-model files | `dotfiles/omarchy/pi/.pi/agent/` | `nulluminati-dotfiles-ansible` |

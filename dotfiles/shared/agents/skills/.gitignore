@@ -15,3 +15,5 @@
 !clarity/**
 !new-project/
 !new-project/**
+!coordinator/
+!coordinator/**
