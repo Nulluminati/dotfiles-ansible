@@ -89,21 +89,19 @@ def balance_record(agent, name, remaining):
 
 def synthetic():
     quotas = fetch("https://api.synthetic.new/v2/quotas", {"Authorization": f"Bearer {read_key('synthetic')}"})
-
-    def window(title, bucket):
-        return {
-            "label": title,
-            "title": title,
-            "percent": bucket["requests"] / bucket["limit"],
-            "resetsAt": bucket["renewsAt"],
-        }
-
-    # The weekly limit comes back a little at a time, so it has no reset time.
+    # The answer also has a "subscription" request counter. It is retired and
+    # stays at zero, so it is no limit. The weekly limit comes back a little at
+    # a time, so it has no reset time.
     weekly = 1 - quotas["planWeeklyLimit"]["percentRemaining"] / 100
+    search = quotas["search"]["hourly"]
     return new_record("synthetic", "Synthetic", limits=[
-        window("Session", quotas["subscription"]),
         {"label": "Weekly", "title": "Weekly", "percent": weekly, "resetsAt": ""},
-        window("Search", quotas["search"]["hourly"]),
+        {
+            "label": "Search",
+            "title": "Search",
+            "percent": search["requests"] / search["limit"],
+            "resetsAt": search["renewsAt"],
+        },
     ])
 
 
