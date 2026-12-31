@@ -18,7 +18,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 API_KEY = Path.home() / ".local/bin/api-key"
@@ -67,6 +67,31 @@ def fetch(url, headers):
     request = urllib.request.Request(url, headers={"User-Agent": "agent-balances", **headers})
     with urllib.request.urlopen(request, timeout=15) as response:
         return json.load(response)
+
+
+def zai():
+    record = collect("zai")
+    # The collector does not ask for reset cards. They are an extra: without
+    # them the limits still count.
+    try:
+        answer = fetch(
+            "https://api.z.ai/api/biz/customer-package-reset/list?targetType=PERSONAL",
+            {"Authorization": read_key("zai")},
+        )
+        cards = [
+            card
+            for pool in ("fiveHourResets", "weekResets")
+            for card in answer["data"][pool] or []
+            if card["available"]
+        ]
+        if cards:
+            # The time has no zone. China's is the earliest that it can mean.
+            expires = datetime.fromisoformat(min(card["expireTime"] for card in cards))
+            expires = expires.replace(tzinfo=timezone(timedelta(hours=8)))
+            record["resetCredits"] = {"available": len(cards), "nextExpiresAt": expires.isoformat()}
+    except Exception as error:
+        print(f"agent-balances: zai reset cards: {type(error).__name__}: {error}", file=sys.stderr)
+    return record
 
 
 def new_record(agent, name, **fields):
@@ -181,6 +206,7 @@ def mark_old(agent):
 def main():
     failed = False
     sources = {agent: lambda agent=agent: collect(agent) for agent in COLLECTORS} | {
+        "zai": zai,
         "synthetic": synthetic,
         "neuralwatt": neuralwatt,
         "anthropic": anthropic,
