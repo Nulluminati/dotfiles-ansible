@@ -136,13 +136,13 @@ Local checks: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyt
 
 ## TypeScript
 
-One standard: npm (`package-lock.json`), biome for lint and format, vitest, `tsc` for types, husky for the pre-commit hook.
+One standard: bun (`bun.lock`), biome for lint and format, vitest, `tsc` for types, husky for the pre-commit hook.
 
 ```bash
-npm init -y
-npm install --save-dev @biomejs/biome typescript vitest @types/node husky lint-staged
-npx biome init
-npx husky init
+bun init --minimal --yes
+bun add --dev @biomejs/biome typescript vitest @types/node husky lint-staged
+bunx biome init
+bunx husky init
 ```
 
 `package.json` scripts:
@@ -171,12 +171,14 @@ else
   echo "gitleaks not installed: skipping the local secret scan (CI runs it)"
 fi
 
-npx --no-install lint-staged && npm run check
+bunx --no-install lint-staged && bun run check
 ```
 
 `lint-staged` in `package.json`: `{"*.{ts,js,mjs,json,jsonc}": "biome check --write --no-errors-on-unmatched"}`.
 
-Local checks: `npm run check:ci`.
+Run the tests with `bun run test`. `bun test` starts the test runner of bun, not vitest.
+
+Local checks: `bun run check:ci`.
 
 ## Rust
 

@@ -32,7 +32,7 @@ SHAs on 2026-11-12:
 | `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | `actions/setup-python` | v7.1.0 | `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` |
 | `astral-sh/setup-uv` | v10.3.3 | `68559e99cc807c1eb7e9238fd43a15bba460eec2` |
-| `actions/setup-node` | v7.1.0 | `949feb2413d6458794dcd2491c4babbbce0c15c1` |
+| `oven-sh/setup-bun` | v2.2.0 | `0c5077e51419868618aeaa5fe8019c62421857d6` |
 | `dtolnay/rust-toolchain` | master | `683b588c487a69d01f6c6ddf40f036ff682cc2c8` |
 | `Swatinem/rust-cache` | v2.9.3 | `d1527c8f67ef9af357290475d4af4b0fab8f12e0` |
 
@@ -114,7 +114,7 @@ jobs:
 
 ## TypeScript check job
 
-The check job runs the `check:ci` npm script (see `structure.md`), so CI and the local hook run the same commands.
+The check job runs the `check:ci` script (see `structure.md`), so CI and the local hook run the same commands.
 
 ```yaml
 name: CI
@@ -137,15 +137,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Install bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: "lts/*"
-          cache: "npm"
+          bun-version: "latest"
       - name: Install dependencies
-        run: npm ci
+        run: bun ci
       - name: Run the checks
-        run: npm run check:ci
+        run: bun run check:ci
 
   # secrets: the gitleaks job above
 ```
@@ -199,7 +198,7 @@ jobs:
 
 `.github/dependabot.yml` has one entry for `github-actions` and one for the language. Each entry is weekly, uses the `chore(deps)` commit prefix, and groups minor and patch updates into one PR. Major updates come as one PR each.
 
-The language entry uses `uv` (Python), `npm` (TypeScript) or `cargo` (Rust).
+The language entry uses `uv` (Python), `bun` (TypeScript) or `cargo` (Rust). For bun, Dependabot opens version updates but no security updates. Run `bun audit` to find vulnerable packages.
 
 ```yaml
 version: 2

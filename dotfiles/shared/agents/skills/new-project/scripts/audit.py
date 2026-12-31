@@ -227,7 +227,7 @@ def detect_ecosystems(root):
     if (root / "pyproject.toml").exists():
         found.append("uv")
     if (root / "package.json").exists():
-        found.append("npm")
+        found.append("bun")
     if (root / "Cargo.toml").exists():
         found.append("cargo")
     return found
@@ -240,7 +240,7 @@ def _python_dev_dependencies(root):
     return {re.split(r"[\s<>=!~;\[]", d, maxsplit=1)[0].lower() for d in deps}
 
 
-def _npm_dependencies(root):
+def _package_dependencies(root):
     data = json.loads((root / "package.json").read_text())
     return set(data.get("devDependencies", {})) | set(data.get("dependencies", {}))
 
@@ -273,11 +273,13 @@ def check_files(root, ecosystems, publishes):
                 findings.append(fail("tooling", f"pyproject.toml has no {tool} dev dependency"))
         if not (root / ".pre-commit-config.yaml").exists():
             findings.append(warn("tooling", ".pre-commit-config.yaml is missing"))
-    if "npm" in ecosystems:
-        for name in ["package-lock.json", "biome.json", "tsconfig.json"]:
+    if "bun" in ecosystems:
+        for name in ["bun.lock", "biome.json", "tsconfig.json"]:
             if not (root / name).exists():
                 findings.append(fail("tooling", f"{name} is missing"))
-        deps = _npm_dependencies(root)
+        if (root / "package-lock.json").exists():
+            findings.append(fail("tooling", "package-lock.json is present: the standard is bun"))
+        deps = _package_dependencies(root)
         for tool in ["@biomejs/biome", "vitest", "typescript", "husky"]:
             if tool not in deps:
                 findings.append(fail("tooling", f"package.json has no {tool} dependency"))

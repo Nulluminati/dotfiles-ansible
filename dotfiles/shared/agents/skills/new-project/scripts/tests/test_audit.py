@@ -218,8 +218,8 @@ class DependabotTest(unittest.TestCase):
 
     def test_missing_ecosystem_fails(self):
         self.assertEqual(
-            messages(audit.check_dependabot(GOOD_DEPENDABOT, ["uv", "npm"])),
-            ["dependabot has no npm entry"],
+            messages(audit.check_dependabot(GOOD_DEPENDABOT, ["uv", "bun"])),
+            ["dependabot has no bun entry"],
         )
 
     def test_entry_without_minor_patch_group_fails(self):
@@ -283,6 +283,41 @@ class FilesTest(unittest.TestCase):
         self.assertEqual(
             messages(audit.check_files(self.root, ["uv"], publishes=False)),
             ["uv.lock is missing", "pyproject.toml has no ruff dev dependency", "pyproject.toml has no pre-commit dev dependency"],
+        )
+
+    def write_typescript_repo(self):
+        (self.root / "pyproject.toml").unlink()
+        (self.root / ".husky").mkdir()
+        tools = ["@biomejs/biome", "husky", "typescript", "vitest"]
+        for name, text in {
+            "package.json": json.dumps({"devDependencies": dict.fromkeys(tools, "1.0.0")}),
+            "bun.lock": "",
+            "biome.json": "{}\n",
+            "tsconfig.json": "{}\n",
+            ".husky/pre-commit": "bun run check\n",
+        }.items():
+            (self.root / name).write_text(text)
+
+    def test_detects_typescript(self):
+        self.write_typescript_repo()
+        self.assertEqual(audit.detect_ecosystems(self.root), ["bun"])
+
+    def test_complete_typescript_repo_passes(self):
+        self.write_typescript_repo()
+        self.assertEqual(audit.check_files(self.root, ["bun"], publishes=False), [])
+
+    def test_typescript_tooling_differences(self):
+        self.write_typescript_repo()
+        (self.root / "bun.lock").unlink()
+        (self.root / "package-lock.json").write_text("{}\n")
+        (self.root / "package.json").write_text('{"devDependencies": {"typescript": "1", "vitest": "1", "husky": "1"}}\n')
+        self.assertEqual(
+            messages(audit.check_files(self.root, ["bun"], publishes=False)),
+            [
+                "bun.lock is missing",
+                "package-lock.json is present: the standard is bun",
+                "package.json has no @biomejs/biome dependency",
+            ],
         )
 
     def test_rust_ci_commands(self):
