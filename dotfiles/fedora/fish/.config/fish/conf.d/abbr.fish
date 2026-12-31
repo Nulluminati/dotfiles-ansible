@@ -1,1 +1,0 @@
-../../../../../shared/fish/conf.d/abbr.fish

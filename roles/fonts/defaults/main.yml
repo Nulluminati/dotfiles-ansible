@@ -1,5 +1,4 @@
 ---
-fedora_font_dir: "{{ ansible_facts.env.HOME }}/.local/share/fonts/NerdFonts"
 mac_font_dir: "{{ ansible_facts.env.HOME }}/Library/Fonts"
 
 herdr_agent_icons_font_dir: "{{ (ansible_facts.distribution == 'MacOSX') | ternary(mac_font_dir, ansible_facts.env.HOME + '/.local/share/fonts') }}"

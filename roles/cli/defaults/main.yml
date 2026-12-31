@@ -1,70 +1,4 @@
 ---
-# DNF packages to install
-cli_dnf_packages:
-  - age
-  - alacritty
-  - autorandr
-  - bat
-  - chromium
-  - conky
-  - docker-ce
-  - docker-ce-cli
-  - containerd.io
-  - docker-buildx-plugin
-  - docker-compose-plugin
-  - dunst
-  - eza
-  - fd-find
-  - feh
-  - firefox
-  - fish
-  - fzf
-  - gh
-  - git-delta
-  - gitleaks
-  - ghostty
-  - helm
-  - htop
-  - intel-gpu-tools
-  - intel-media-driver
-  - libva-utils
-  - libcap
-  - mise
-  - i3
-  - ImageMagick
-  - jq
-  - keepassxc
-  - kubernetes1.35-client
-  - neofetch
-  - neovim
-  - picom
-  - pipewire-utils
-  - polybar
-  - pre-commit
-  - python3-ansible-lint
-  - python3-pip
-  - ripgrep
-  - rofi
-  - rust
-  - rustfmt
-  - starship
-  - rust-analyzer
-  - sublime-text
-  - terraform
-  - tig
-  - opentofu
-  - tmux
-  - golang
-  - golang-x-tools-gopls
-  - ruby
-  - rubygems
-  - unzip
-  - wireplumber
-  - xclip
-  - yamllint
-  - yazi
-  - zoxide
-
 # Packages to install on Omarchy, on top of the ones Omarchy ships
 # Helm, OpenTofu and Terraform come from the mise.toml of the homelab repo.
 omarchy_packages:
@@ -157,68 +91,15 @@ omarchy_default_apps:
   terminal: ghostty
   editor: nvim
 
-# sops is not in the Fedora repositories. The cli role installs it from the
-# getsops GitHub release; bump sops_version to move it.
-sops_version: "3.13.3"
-
 # Fish plugins to install via fisher
 fish_plugins:
   - gazorby/fish-abbreviation-tips
   - jethrokuan/z
   - PatrickF1/fzf.fish
 
-# Omarchy and macOS get Node.js from their package manager
-fedora_fish_plugins:
-  - jorgebucaran/nvm.fish
-
-# Node.js versions to install via nvm.fish
-node_versions:
-  - 18.16.0
-  - latest
-
 # GitHub CLI extensions to install
 gh_extensions:
   - dlvhdr/gh-dash
-
-# Flatpak applications to install from Flathub.
-# Add reverse-DNS app IDs here (see https://flathub.org). The Flathub remote
-# is registered automatically by the cli role on first run.
-flatpak_packages:
-  - md.obsidian.Obsidian
-
-# Flathub repository file used to register the Flathub remote.
-flathub_repo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
-
-fedora_repositories:
-  - name: docker-ce-stable
-    description: Docker CE Stable - $basearch
-    url: https://download.docker.com/linux/fedora/$releasever/$basearch/stable
-    gpg_url: https://download.docker.com/linux/fedora/gpg
-    gpg_check: true
-
-  - name: hashicorp
-    description: Hashicorp Stable - $basearch
-    url: https://rpm.releases.hashicorp.com/fedora/$releasever/$basearch/stable
-    gpg_url: https://apt.releases.hashicorp.com/gpg
-    gpg_check: true
-
-  - name: sublime-text
-    description: Sublime Text x86_64 - stable
-    url: https://download.sublimetext.com/rpm/stable/x86_64
-    gpg_url: https://download.sublimetext.com/sublimehq-rpm-pub.gpg
-    gpg_check: true
-
-copr_repositories:
-  - name: jdxcode/mise
-    creates: _copr:copr.fedorainfracloud.org:jdxcode:mise.repo
-  - name: atim/starship
-    creates: _copr:copr.fedorainfracloud.org:atim:starship.repo
-  - name: scottames/ghostty
-    creates: _copr:copr.fedorainfracloud.org:scottames:ghostty.repo
-  - name: "@go-sig/golang-rawhide"
-    creates: _copr:copr.fedorainfracloud.org:group_go-sig:golang-rawhide.repo
-  - name: lihaohong/yazi
-    creates: _copr:copr.fedorainfracloud.org:lihaohong:yazi.repo
 
 # Homebrew taps to configure on macOS
 mac_homebrew_taps:

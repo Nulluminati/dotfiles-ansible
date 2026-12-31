@@ -55,14 +55,13 @@ package-lock.json
 # WIP files
 TODO.md
 docs/
-dotfiles/fedora/nvim/
 
 # Machine-local shell secrets (never commit)
 .zshrc.local
 
 # Pi agent credentials (never commit)
 dotfiles/shared/pi/.pi/agent/auth.json
-dotfiles/fedora/pi/.pi/agent/auth.json
+dotfiles/omarchy/pi/.pi/agent/auth.json
 dotfiles/mac/pi/.pi/agent/auth.json
 
 # Pi agent work state
@@ -71,8 +70,6 @@ dotfiles/mac/pi/.pi/agent/auth.json
 .pi/missions/
 .pi/workers/
 .pi/worktrees/
-# TPM plugins must never land in the stowed config dir
-dotfiles/fedora/tmux/.config/tmux/plugins/
 
 # ansible-lint cache (collections from requirements.yml)
 .ansible/

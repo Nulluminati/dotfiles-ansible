@@ -13,11 +13,11 @@ prefix_rule(
 prefix_rule(
     pattern = [["/home/natekift/Projects/herdboard/.venv/bin/python3", "/Users/natekift/personal/herdboard/.venv/bin/python3"], "-m", "herdboard", ["show", "list", "log", "attach", "mockup", "move"]],
     decision = "allow",
-    justification = "herdboard briefs call the plugin interpreter directly (Fedora and macOS home paths); these subcommands do not change a repository",
+    justification = "herdboard briefs call the plugin interpreter directly (Linux and macOS home paths); these subcommands do not change a repository",
 )
 
 prefix_rule(
     pattern = [["/home/natekift/Projects/herdboard/.venv/bin/python3", "/Users/natekift/personal/herdboard/.venv/bin/python3"], "-m", "herdboard", "--json", ["show", "list", "log", "attach", "mockup", "move"]],
     decision = "allow",
-    justification = "herdboard briefs call the plugin interpreter directly (Fedora and macOS home paths); these subcommands do not change a repository",
+    justification = "herdboard briefs call the plugin interpreter directly (Linux and macOS home paths); these subcommands do not change a repository",
 )

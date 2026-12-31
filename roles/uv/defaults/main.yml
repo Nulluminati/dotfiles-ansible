@@ -5,10 +5,6 @@ add_python_versions:
 packages:
   - b2                                    # https://github.com/Backblaze/B2_Command_Line_Tool
 
-fedora_packages:
-  - pywal                                 # https://github.com/dylanaraps/pywal
-  - "maestral[gui]"                       # https://maestral.app/ - Dropbox client
-
 omarchy_uv_packages:
   - oci-cli                               # https://github.com/oracle/oci-cli
 

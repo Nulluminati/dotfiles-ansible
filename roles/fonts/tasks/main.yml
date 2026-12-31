@@ -1,16 +1,4 @@
 ---
-- name: Remove legacy Hack Nerd Font files
-  ansible.builtin.file:
-    path: "{{ fedora_font_dir }}/Hack/{{ item }}"
-    state: absent
-  loop:
-    - Hack Regular Nerd Font Complete.ttf
-    - Hack Bold Nerd Font Complete.ttf
-  when: ansible_facts.distribution == 'Fedora'
-  register: legacy_hack_fonts
-  tags:
-    - fonts
-
 - name: Install Herdr agent icon font
   ansible.builtin.import_tasks: herdr_agent_icons.yml
   tags:
@@ -31,7 +19,7 @@
   loop: "{{ fonts }}"
   loop_control:
     loop_var: font
-  when: ansible_facts.distribution != 'Archlinux'
+  when: ansible_facts.distribution == 'MacOSX'
   tags:
     - fonts
 
@@ -40,11 +28,3 @@
   tags:
     - fonts
     - herdr
-
-- name: Refresh font cache after removing legacy fonts
-  ansible.builtin.command: fc-cache -f
-  when:
-    - ansible_facts.distribution == 'Fedora'
-    - legacy_hack_fonts is changed
-  tags:
-    - fonts

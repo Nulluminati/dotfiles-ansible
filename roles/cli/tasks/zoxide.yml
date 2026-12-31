@@ -9,16 +9,6 @@
   failed_when: false
   check_mode: false
 
-- name: Install zoxide on Fedora
-  become: true
-  ansible.builtin.dnf:
-    name: zoxide
-    state: present
-  register: zoxide_fedora_package
-  when:
-    - ansible_facts.distribution == "Fedora"
-    - zoxide_check.rc != 0
-
 - name: Install zoxide on macOS
   community.general.homebrew:
     name: zoxide

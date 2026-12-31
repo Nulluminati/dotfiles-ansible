@@ -47,14 +47,6 @@
     - uv
     - tools
 
-- name: Install fedora uv tools
-  ansible.builtin.shell: uv tool install {{ item }}
-  loop: "{{ fedora_packages }}"
-  when: ansible_facts.distribution == "Fedora"
-  tags:
-    - uv
-    - tools
-
 # This also removes the plugins that `llm install` added to the llm tool. The llm
 # role runs after this one and puts them back.
 - name: Upgrade the uv tools
@@ -72,10 +64,3 @@
   when: "'update' in ansible_run_tags"
   tags:
     - update
-
-- name: Setup maestral
-  ansible.builtin.import_tasks: maestral.yml
-  when: ansible_facts.distribution == "Fedora"
-  tags:
-    - maestral
-    - dropbox

@@ -48,7 +48,7 @@ alias kn='kubectl config set-context --current --namespace '
 # Run claude with the Opus model by default
 alias claude='claude --model "claude-opus-5-5[1m]"'
 
-# Ported from the Fedora fish config (conf.d/abbr.fish + functions/_alias.fish).
+# Same as the fish config (conf.d/abbr.fish + functions/_alias.fish).
 # Note: cat→bat, grep→color, top→htop, vi/vim→nvim, tree→eza intentionally
 # override the originals, matching the fish setup.
 alias cat='bat'

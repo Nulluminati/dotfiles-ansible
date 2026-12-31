@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Ansible + GNU Stow dotfiles management for Omarchy (Arch Linux) and macOS. Fedora support is being removed: do not add to it.
+Ansible + GNU Stow dotfiles management for Omarchy (Arch Linux) and macOS.
 
 ## WHY
 
@@ -17,7 +17,6 @@ dotfiles/
   omarchy/       # Omarchy-specific configs
   mac/           # macOS-specific configs
   shared/        # Configs that are the same on Omarchy and macOS (not stowed directly; omarchy/ and mac/ packages symlink into it)
-  fedora/        # Being removed
 ```
 
 ## HOW

@@ -1,1 +1,0 @@
-../../../../../shared/fish/functions/synth.fish

@@ -14,8 +14,6 @@ set -gx EDITOR nvim
 set -gx BROWSER firefox
 set -gx PAGER delta
 
-set -gx nvm_default_version latest
-
 set -U fish_greeting ""
 
 # Source Multi-function files

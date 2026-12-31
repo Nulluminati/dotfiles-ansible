@@ -18,7 +18,7 @@ Ansible is used to drive the management of my dotfiles as I am often setting up 
 
 Ansible and Stow make up the underlying of this repository and how my dotfiles are deployed. Every package directory in `dotfiles/omarchy` (or `dotfiles/mac` on macOS) is stowed by the `stow` role, so after the first ansible run each config is symlinked into `~`. Configs used on both platforms live in `dotfiles/shared`, and the per-platform packages symlink into it.
 
-[Omarchy](https://omarchy.org) is the primary target: pacman installs the packages. macOS is also supported: Homebrew installs the packages and casks. The Fedora setup is still in the repo but is being removed.
+[Omarchy](https://omarchy.org) is the primary target: pacman installs the packages. macOS is also supported: Homebrew installs the packages and casks.
 
 ## Tools
 
