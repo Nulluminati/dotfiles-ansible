@@ -14,6 +14,37 @@ from pathlib import Path
 
 PROGRAM = "/usr/local/lib/signal-chat/signal-chat"
 AS_AGENT = ["-u", "signal-agent", PROGRAM]
+# For each command: its arguments, and the fewest and the most words that they take
+USAGE = {
+    "chats": ("", 0, 0),
+    "read": ('["CHAT"] [-n NUMBER]', 0, 3),
+    "send": ('"CHAT" "MESSAGE"', 2, 2),
+    "request": ('"CHAT" "MESSAGE"', 2, 2),
+    "allow": ('["PART OF A NAME"]', 0, 1),
+    "level": ('"CHAT" auto|ask', 2, 2),
+    "disallow": ('"CHAT"', 1, 1),
+    "link": ("", 0, 0),
+    "sync": ("", 0, 0),
+}
+
+
+def mistake(command, words):
+    """Explain a bad command here, because sudo only answers that it needs a password."""
+    if command not in USAGE:
+        lines = [f"There is no command {command}. The commands are:"]
+        lines += [f"  signal-chat {name} {usage}".rstrip() for name, (usage, _, _) in USAGE.items()]
+        return "\n".join(lines)
+    usage, fewest, most = USAGE[command]
+    count = len([word for word in words if word != "--"])
+    if count < fewest:
+        problem = "Something is missing."
+    elif count > most:
+        problem = "Too many words. Put quotes around a name or a message that has spaces."
+    elif command == "level" and words[-1] not in ("auto", "ask"):
+        problem = f"The level must be auto or ask, not {words[-1]}."
+    else:
+        return None
+    return f"{problem}\nUse: signal-chat {command} {usage}".rstrip()
 
 
 def request(args):
@@ -63,6 +94,12 @@ def main(args):
     command = args[0] if args else "--help"
     if command in ("-h", "--help"):
         return subprocess.run([PROGRAM, "--help"], check=False).returncode
+    if command in USAGE and args[1:] in (["-h"], ["--help"]):
+        return subprocess.run([PROGRAM, *args], check=False).returncode
+    problem = mistake(command, args[1:])
+    if problem:
+        print(problem, file=sys.stderr)
+        return 2
     if command == "request":
         return request(args)
     if command == "link":
