@@ -34,7 +34,7 @@ Terminal
 - Fish Shell
 - Starship
 - Yazi
-- gurk (Omarchy), a Signal client
+- gurk (Omarchy), a Signal client. Images, videos and audio files that it saves are deleted after 7 days
 
 Editors
 - Sublime Text (macOS)

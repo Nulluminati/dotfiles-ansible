@@ -52,8 +52,10 @@
     - stow
     - dotfiles
 
-# The units are in the agent-balances and signal packages, linked above.
-- name: Enable the timers that update the Agents panel and get the Signal messages
+# The first two units are in the agent-balances and signal packages, linked above.
+# The last one is part of systemd, and deletes the old files of gurk as the gurk
+# package sets in ~/.config/user-tmpfiles.d.
+- name: Enable the timers for the Agents panel, Signal messages and old gurk files
   ansible.builtin.systemd_service:
     scope: user
     name: "{{ item }}"
@@ -63,6 +65,7 @@
   loop:
     - agent-balances.timer
     - signal-chat.timer
+    - systemd-tmpfiles-clean.timer
   tags:
     - stow
     - dotfiles
