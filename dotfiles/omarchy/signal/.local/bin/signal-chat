@@ -3,8 +3,10 @@
 
 Only you can link the device and add chats to the list: both need a terminal.
 Messages from chats that are not on the list are dropped and never stored.
-`send` asks for approval. In a terminal it asks itself. Claude Code asks through
-the rule for `signal-chat send` in its settings. Nothing else can send.
+Each chat on the list has a level for messages that go out:
+  auto  an agent sends with `send`, and nobody asks you
+  ask   you approve each message. In a terminal the script asks. Claude Code uses
+        `request`, and a rule in its settings asks. Other agents cannot send.
 
 The messages stay in a local database for 30 days, or less when they disappear
 in Signal. Signal has no other copy for this device.
@@ -257,6 +259,14 @@ def candidates(me):
     return sorted(unique, key=lambda chat: chat["name"].casefold())
 
 
+def pick(question, numbers):
+    """Ask for numbers out of the given ones."""
+    answer = input(question).split()
+    if not all(n.isdecimal() and int(n) in numbers for n in answer):
+        raise ChatError("Type numbers from the list. Nothing changed.")
+    return list(dict.fromkeys(int(n) for n in answer))
+
+
 def allow(args):
     need_terminal("allow")
     me = need_account()
@@ -267,18 +277,17 @@ def allow(args):
         raise ChatError("No more chats to add.")
     for number, chat in enumerate(found, 1):
         print(f"{number:4}  {chat['name']}  ({chat['kind']})")
-    answer = input("\nNumbers of the chats that Claude can read, with spaces between them: ").split()
-    if not all(n.isdecimal() and 1 <= int(n) <= len(found) for n in answer):
-        raise ChatError("Type numbers from the list. Nothing changed.")
+    chosen = pick("\nNumbers of the chats that agents can read, with spaces between them: ", range(1, len(found) + 1))
+    auto = pick("Which of these can agents message WITHOUT asking you? (Enter for none): ", chosen) if chosen else []
     chats = load_chats()
-    for number in dict.fromkeys(int(n) for n in answer):
-        chat = found[number - 1]
+    for number in chosen:
+        chat = found[number - 1] | {"send": "auto" if number in auto else "ask"}
         base, count = chat["name"], 1
         while any(c["name"].casefold() == chat["name"].casefold() for c in chats):
             count += 1
             chat["name"] = f"{base} ({count})"
         chats.append(chat)
-        print(f"Added {chat['name']}")
+        print(f"Added {summary(chat)}")
     save_chats(chats)
     return 0
 
@@ -292,9 +301,22 @@ def disallow(args):
     return 0
 
 
+def level(args):
+    if args.level == "auto":
+        need_terminal("level auto")
+    chosen = find_chat(args.chat) | {"send": args.level}
+    save_chats([chosen if c["id"] == chosen["id"] else c for c in load_chats()])
+    print(summary(chosen))
+    return 0
+
+
+def summary(chat):
+    return f"{chat['name']}  ({chat['kind']}, {'sends without asking' if chat.get('send') == 'auto' else 'asks before each message'})"
+
+
 def chats(_args):
     for chat in load_chats():
-        print(f"{chat['name']}  ({chat['kind']})")
+        print(summary(chat))
     return 0
 
 
@@ -323,12 +345,16 @@ def send(args):
     chat = find_chat(args.chat)
     if not args.message.strip():
         raise ChatError("The message is empty.")
-    if at_terminal():
+    if chat.get("send") == "auto":
+        pass
+    elif at_terminal():
         if input(f"Send to {chat['name']}: {clean(args.message)}\nSend it? [y/N] ").strip().casefold() != "y":
             print("Not sent")
             return 1
+    elif not args.request:
+        raise ChatError(f"The user must approve each message to {chat['name']}. In Claude Code, run: signal-chat request")
     elif os.environ.get("CLAUDECODE") != "1":
-        raise ChatError("send needs a terminal or Claude Code, because the user must approve each message.")
+        raise ChatError("request needs a terminal or Claude Code, because the user must approve each message.")
     me = need_account()
     recipient = {"self": ["--note-to-self"], "group": ["-g", chat["id"]], "person": [chat["id"]]}[chat["kind"]]
     result = signal_cli("send", "--message-from-stdin", *recipient, stdin=args.message)
@@ -359,19 +385,24 @@ def main(argv):
     command.add_argument("chat", nargs="?", help="a name from the list (default: all of them)")
     command.add_argument("-n", "--number", type=int, default=20, help="messages for each chat (default: 20)")
     command.set_defaults(run=read)
-    command = commands.add_parser("send", help="send a message, after approval")
-    command.add_argument("chat", help="the full name from the list")
-    command.add_argument("message")
-    command.set_defaults(run=send)
+    for name, text in (("send", "send a message to a chat with the level auto"), ("request", "send a message that the user approves first")):
+        command = commands.add_parser(name, help=text)
+        command.add_argument("chat", help="the full name from the list")
+        command.add_argument("message")
+        command.set_defaults(run=send, request=name == "request")
     command = commands.add_parser("allow", help="add chats to the list (terminal only)")
     command.add_argument("filter", nargs="?", default="", help="show only names with this text")
     command.set_defaults(run=allow)
+    command = commands.add_parser("level", help="send without asking, or ask each time (auto: terminal only)")
+    command.add_argument("chat")
+    command.add_argument("level", choices=("auto", "ask"))
+    command.set_defaults(run=level)
     command = commands.add_parser("disallow", help="remove a chat and its stored messages")
     command.add_argument("chat")
     command.set_defaults(run=disallow)
     command = commands.add_parser("link", help="link this computer to your phone (terminal only)")
     command.set_defaults(run=link)
-    command = commands.add_parser("sync", help="get the new messages without output")
+    command = commands.add_parser("sync", help="get the new messages and show only counts")
     command.set_defaults(run=sync)
     args = parser.parse_args(argv)
     try:
