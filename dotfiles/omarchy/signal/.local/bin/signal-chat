@@ -22,6 +22,7 @@ import sys
 import tempfile
 import time
 import unicodedata
+from collections import Counter
 from contextlib import closing
 from pathlib import Path
 
@@ -137,19 +138,24 @@ def describe(data):
 
 
 def store(db, envelope, me, allowed):
+    """Save a message from an allowed chat. Return what happened to it, for the counts."""
     author = envelope.get("sourceUuid")
     sent = (envelope.get("syncMessage") or {}).get("sentMessage")
     data = sent or envelope.get("dataMessage") or {}
     edit = data.get("editMessage") or envelope.get("editMessage")
     if edit:
         data = {**edit["dataMessage"], "destinationUuid": data.get("destinationUuid")}
+    if not data:
+        return "without a message"
     group = data.get("groupInfo")
     if group:
         chat = group["groupId"]
     else:
         chat = data.get("destinationUuid") if sent else author
-    if chat not in allowed or not author:
-        return
+    if not chat or not author:
+        return "without a chat"
+    if chat not in allowed:
+        return "from chats not on the list"
 
     target = "chat = ? AND author = ? AND (sent = ? OR edited = ?)"
     body = describe(data)
@@ -165,6 +171,9 @@ def store(db, envelope, me, allowed):
     elif body:
         name = "Me" if author == me else envelope.get("sourceName") or envelope.get("sourceNumber") or author
         add(db, chat, author, data["timestamp"], name, body, data.get("expiresInSeconds"))
+    else:
+        return "without a message"
+    return "saved"
 
 
 def add(db, chat, author, sent, name, body, expires_in=0):
@@ -173,13 +182,21 @@ def add(db, chat, author, sent, name, body, expires_in=0):
 
 
 def fetch(db, me):
-    """Get the new messages from Signal and drop the expired ones."""
+    """Get the new messages from Signal and drop the expired ones. Return a count for each result."""
+    counts, errors = Counter(), Counter()
     allowed = {chat["id"] for chat in load_chats()}
     received = signal_cli(*RECEIVE)
     with db:
         for item in received:
-            store(db, item.get("envelope") or {}, me, allowed)
+            if item.get("exception"):
+                errors[item["exception"].get("type") or "unknown error"] += 1
+            else:
+                counts[store(db, item.get("envelope") or {}, me, allowed)] += 1
         db.execute("DELETE FROM messages WHERE expires <= ?", (int(time.time() * 1000),))
+    if errors:
+        # Only the type: the error text can name a person
+        print(f"signal-cli could not open {errors.total()} messages: {', '.join(sorted(errors))}", file=sys.stderr)
+    return counts
 
 
 # Commands
@@ -327,7 +344,9 @@ def sync(_args):
     me = account()
     if me:
         with closing(open_database()) as db:
-            fetch(db, me)
+            counts = fetch(db, me)
+        results = ("saved", "from chats not on the list", "without a chat", "without a message")
+        print(f"Received {counts.total()}: " + ", ".join(f"{counts[result]} {result}" for result in results))
     return 0
 
 
