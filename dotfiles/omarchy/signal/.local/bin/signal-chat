@@ -19,6 +19,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 import unicodedata
 from contextlib import closing
@@ -184,13 +185,35 @@ def fetch(db, me):
 # Commands
 
 
+def show_code(address, folder):
+    """Open the link code in a window. A terminal draws it too small, in the theme's colors."""
+    image = Path(folder) / "signal-link.png"
+    # The address gives access to the account, so it goes through stdin and not through an argument
+    image.touch(mode=0o600)
+    subprocess.run(["qrencode", "-s", "14", "-m", "4", "-o", str(image)], input=address, text=True, check=True)
+    return subprocess.Popen(["omaview", str(image)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def link(_args):
     need_terminal("link")
     if account():
         raise ChatError("Signal is already linked.")
-    print("On your phone, open Signal > Settings > Linked devices, then scan this code.\n")
+    print("On your phone, open Signal > Settings > Linked devices, then scan the code in the new window.")
     program = shutil.which("signal-cli") or str(MISE_SHIM)
-    if subprocess.run([program, "link", "--name", "Claude Code"], check=False).returncode != 0:
+    viewer = None
+    with tempfile.TemporaryDirectory(dir=os.environ["XDG_RUNTIME_DIR"]) as folder:
+        command = subprocess.Popen([program, "link", "--name", "Claude Code"], stdout=subprocess.PIPE, text=True)
+        try:
+            for line in command.stdout:
+                if line.startswith("sgnl://"):
+                    viewer = show_code(line.strip(), folder)
+            failed = command.wait() != 0
+        finally:
+            command.terminate()
+            if viewer:
+                viewer.terminate()
+                viewer.wait()
+    if failed:
         raise ChatError("The link failed.")
     print("\nLinked. Now choose the chats: signal-chat allow")
     return 0
