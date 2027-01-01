@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" shape-rendering="crispEdges">
+  <title>gurk</title>
+  <desc>A Signal speech bubble in pixels in the main color around a dark screen, with a pale terminal prompt and its cursor in the highlight.</desc>
+  <!-- A 16 by 16 grid of 28 unit pixels. Each color is one path of rectangles,
+       with a hairline stroke of its own so no seam shows between neighbors. -->
+  <path fill="{{ icon_shadow }}" stroke="{{ icon_shadow }}" d="M172 32h168v28h-168zM116 60h56v28h-56zM340 60h56v28h-56zM88 88h28v28h-28zM396 88h28v28h-28zM60 116h28v28h-28zM172 116h168v28h-168zM424 116h28v28h-28zM60 144h28v28h-28zM144 144h224v28h-224zM424 144h28v28h-28zM32 172h28v28h-28zM116 172h28v28h-28zM200 172h196v28h-196zM452 172h28v28h-28zM32 200h28v28h-28zM116 200h56v28h-56zM228 200h168v28h-168zM452 200h28v28h-28zM32 228h28v28h-28zM116 228h84v28h-84zM256 228h140v28h-140zM452 228h28v28h-28zM32 256h28v28h-28zM116 256h56v28h-56zM228 256h168v28h-168zM452 256h28v28h-28zM32 284h28v28h-28zM116 284h28v28h-28zM200 284h56v28h-56zM368 284h28v28h-28zM452 284h28v28h-28zM60 312h28v28h-28zM144 312h224v28h-224zM424 312h28v28h-28zM60 340h28v28h-28zM172 340h168v28h-168zM424 340h28v28h-28zM32 368h28v28h-28zM396 368h28v28h-28zM32 396h28v28h-28zM116 396h56v28h-56zM340 396h56v28h-56zM32 424h28v28h-28zM88 424h28v28h-28zM172 424h168v28h-168zM60 452h28v28h-28z"/>
+  <path fill="{{ icon_main }}" stroke="{{ icon_main }}" d="M172 60h168v28h-168zM116 88h280v28h-280zM88 116h84v28h-84zM340 116h84v28h-84zM88 144h56v28h-56zM368 144h56v28h-56zM60 172h56v28h-56zM396 172h56v28h-56zM60 200h56v28h-56zM396 200h56v28h-56zM60 228h56v28h-56zM396 228h56v28h-56zM60 256h56v28h-56zM396 256h56v28h-56zM60 284h56v28h-56zM396 284h56v28h-56zM88 312h56v28h-56zM368 312h56v28h-56zM88 340h84v28h-84zM340 340h84v28h-84zM60 368h336v28h-336zM60 396h56v28h-56zM172 396h168v28h-168zM60 424h28v28h-28z"/>
+  <path fill="{{ icon_mark }}" stroke="{{ icon_mark }}" d="M256 284h112v28h-112z"/>
+  <path fill="{{ icon_paper }}" stroke="{{ icon_paper }}" d="M144 172h56v28h-56zM172 200h56v28h-56zM200 228h56v28h-56zM172 256h56v28h-56zM144 284h56v28h-56z"/>
+</svg>

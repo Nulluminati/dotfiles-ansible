@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Name=gurk
+Comment=Signal in the terminal
+Keywords=signal;chat;messages;
+Exec=xdg-terminal-exec --app-id=TUI.tile -e gurk
+Terminal=false
+Type=Application
+Icon=gurk
+StartupNotify=true
