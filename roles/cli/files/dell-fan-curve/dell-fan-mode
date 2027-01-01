@@ -23,8 +23,8 @@ case ${1:-} in
 esac
 
 if [ "$(id -u)" != 0 ]; then
-  omarchy-shell -q omarchy.polkit expect "$0 $1" "Set the fan to: $name" || true
-  pkexec "$0" "$1"
+  # /etc/sudoers.d/dell-fan-mode allows this without a password
+  sudo -n /usr/local/bin/dell-fan-mode "$1"
   notify-send -t 3000 "Fan" "$name"
   exit
 fi

@@ -93,11 +93,9 @@ Panel {
     close()
   }
 
-  // The password window needs the keyboard, which the open panel holds.
   function setFanMode(mode) {
     if (mode === details.fan_mode || !bar) return
     bar.run("dell-fan-mode " + mode)
-    close()
   }
 
   function sample() {

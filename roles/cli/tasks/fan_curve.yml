@@ -45,6 +45,16 @@
     label: "{{ item.dest }}"
   register: fan_curve_files
 
+- name: Let the fan mode change without a password
+  become: true
+  ansible.builtin.template:
+    src: dell-fan-mode.sudoers.j2
+    dest: /etc/sudoers.d/dell-fan-mode
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/bin/visudo -cf %s
+
 - name: Start the fan curve service
   become: true
   ansible.builtin.systemd_service:

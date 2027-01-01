@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# The fan modes need no password. The program belongs to root and takes only these.
+{{ ansible_facts.user_id }} ALL=(root) NOPASSWD: /usr/local/bin/dell-fan-mode curve, \
+    /usr/local/bin/dell-fan-mode full, \
+    /usr/local/bin/dell-fan-mode bios
