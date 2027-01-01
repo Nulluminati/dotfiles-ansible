@@ -92,6 +92,7 @@ When working on a new project or adding significant functionality:
 # Getting help
 
 - ALWAYS ask for clarification rather than making assumptions.
+- When you need a decision or an approval from me, ask with your question form (`AskUserQuestion` in Claude Code, `ask_user` in Pi) if you have one. Do not leave the question in plain text: Herdr then shows you as finished, not as waiting for me.
 - If you're having trouble with something, it's ok to stop and ask for help. Especially if it's something your human might be better at.
 
 # Testing
@@ -144,6 +145,7 @@ When working on a new project or adding significant functionality:
 ### Omarchy (primary)
 - Use `pacman` for packages, and `yay` only for the AUR
 - Prefer `omarchy` commands over editing system files by hand
+- When a command needs root and I am at the computer, run it yourself with `pkexec`, which opens a password window. Do not use `sudo` or ask me to copy the command. Tell me what the command does first. `pkexec` starts in root's home folder, so use absolute paths
 - Never edit `/usr/share/omarchy`; updates overwrite it
 - Prefer systemd-native solutions over alternative service managers
 
