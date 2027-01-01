@@ -4,6 +4,8 @@
 The hardware only offers "full speed" and "BIOS automatic", so speeds in between
 are held by switching between the two around a target rpm. The low and off levels
 are never used. Every way out returns the fan to the BIOS.
+
+With --full, the fan stays at full speed at any temperature.
 """
 import collections, glob, os, signal, socket, sys, time
 
@@ -87,7 +89,7 @@ def restore(base):
             time.sleep(0.5)
 
 
-def run(base, conf):
+def run(base, conf, always_full):
     curve, release, average, emergency = load(conf)
     for _ in range(60):
         fan, cpu = find(base, "dell_smm"), find(base, "coretemp")
@@ -123,9 +125,9 @@ def run(base, conf):
             mean = sum(t for _, t in readings) / len(readings)
 
             # Curve on at its first point, off again RELEASE degrees below it.
-            active = mean >= curve[0][0] or temp >= emergency or (active and mean >= curve[0][0] - release)
+            active = always_full or mean >= curve[0][0] or temp >= emergency or (active and mean >= curve[0][0] - release)
             # Full speed likewise holds until 3 degrees below its own point.
-            full = active and (temp >= emergency or mean >= curve[-1][0] or (full and mean >= curve[-1][0] - 3))
+            full = active and (always_full or temp >= emergency or mean >= curve[-1][0] or (full and mean >= curve[-1][0] - 3))
             goal = None if full else (target(curve, max(mean, curve[0][0])) if active else 0)
 
             want = high
@@ -167,4 +169,4 @@ if __name__ == "__main__":
         for t in range(60, 92, 2):
             print(f"{t}C", {0: "BIOS", None: "max"}.get(target(curve, t), target(curve, t)))
     else:
-        sys.exit(run(base, conf))
+        sys.exit(run(base, conf, "--full" in args))

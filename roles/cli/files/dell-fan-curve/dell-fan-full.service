@@ -1,0 +1,26 @@
+[Unit]
+Description=Full fan speed for the Dell OptiPlex Micro 7010
+Conflicts=dell-fan-curve.service
+After=dell-fan-curve.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/dell-fan-curve --full
+ExecStopPost=/usr/local/bin/dell-fan-curve --restore
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=3
+SuccessExitStatus=3
+WatchdogSec=15
+TimeoutStartSec=45
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

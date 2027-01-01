@@ -21,7 +21,8 @@
   ansible.builtin.shell: modprobe -r dell_smm_hwmon; modprobe dell_smm_hwmon
   when: fan_driver is changed
 
-- name: Check if the fan curve was turned off from the Omarchy menu
+# dell-fan-mode disables the curve for the other two modes, and a run keeps that
+- name: Check if another fan mode was chosen
   ansible.builtin.command: systemctl is-enabled dell-fan-curve
   register: fan_curve_enabled
   changed_when: false
@@ -38,6 +39,8 @@
     - { src: dell-fan-curve, dest: /usr/local/bin/dell-fan-curve, mode: "0755" }
     - { src: dell-fan-curve.conf, dest: /etc/dell-fan-curve.conf, mode: "0644" }
     - { src: dell-fan-curve.service, dest: /etc/systemd/system/dell-fan-curve.service, mode: "0644" }
+    - { src: dell-fan-full.service, dest: /etc/systemd/system/dell-fan-full.service, mode: "0644" }
+    - { src: dell-fan-mode, dest: /usr/local/bin/dell-fan-mode, mode: "0755" }
   loop_control:
     label: "{{ item.dest }}"
   register: fan_curve_files

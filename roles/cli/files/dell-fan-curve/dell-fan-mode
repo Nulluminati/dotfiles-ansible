@@ -1,0 +1,42 @@
+#!/bin/sh
+# Show or set what controls the fan. The choice stays after a restart.
+#   curve  the custom curve in /etc/dell-fan-curve.conf
+#   full   always full speed
+#   bios   the automatic control of the computer
+set -eu
+
+case ${1:-} in
+  status)
+    if systemctl -q is-active dell-fan-full; then echo full
+    elif systemctl -q is-active dell-fan-curve; then echo curve
+    else echo bios
+    fi
+    exit
+    ;;
+  curve) name="Custom curve" ;;
+  full) name="Full speed" ;;
+  bios) name="Automatic (BIOS)" ;;
+  *)
+    echo "Usage: dell-fan-mode curve|full|bios|status" >&2
+    exit 2
+    ;;
+esac
+
+if [ "$(id -u)" != 0 ]; then
+  omarchy-shell -q omarchy.polkit expect "$0 $1" "Set the fan to: $name" || true
+  pkexec "$0" "$1"
+  notify-send -t 3000 "Fan" "$name"
+  exit
+fi
+
+case $1 in
+  curve)
+    systemctl disable --now dell-fan-full
+    systemctl enable --now dell-fan-curve
+    ;;
+  full)
+    systemctl disable --now dell-fan-curve
+    systemctl enable --now dell-fan-full
+    ;;
+  bios) systemctl disable --now dell-fan-curve dell-fan-full ;;
+esac

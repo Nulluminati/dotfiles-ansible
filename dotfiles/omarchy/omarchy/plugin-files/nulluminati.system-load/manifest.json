@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "id": "nulluminati.system-load",
   "name": "System load",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "nulluminati",
-  "description": "CPU, memory, GPU and disk on the bar, with history, sensors and processes in a panel",
+  "description": "CPU, memory, GPU, disk and fan on the bar, with history, sensors and processes in a panel",
   "kinds": ["bar-widget"],
   "entryPoints": { "barWidget": "BarWidget.qml" },
   "barWidget": {
     "displayName": "System load",
-    "description": "CPU, memory, GPU and disk on the bar, with history, sensors and processes in a panel",
+    "description": "CPU, memory, GPU, disk and fan on the bar, with history, sensors and processes in a panel",
     "category": "Status",
     "allowMultiple": false,
     "defaultSection": "right"

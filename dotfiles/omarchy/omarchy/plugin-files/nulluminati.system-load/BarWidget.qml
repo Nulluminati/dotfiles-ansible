@@ -22,6 +22,8 @@ Panel {
   property var memory: null
   property var disk: null
   property string gpuPath: ""
+  property string fanPath: ""
+  property int fan: -1
   property var cpuHistory: []
   property var gpuHistory: []
 
@@ -52,6 +54,7 @@ Panel {
     // Never an alert: a GPU can stay awake all the time with little to do.
     if (gpuPath !== "") list.push({ icon: "gpu", value: percent(gpu), alert: false })
     list.push({ icon: "disk", value: disk ? gigabytes(disk.free) + "G" : "–", alert: diskAlert })
+    if (fanPath !== "") list.push({ icon: "fan", value: fan < 0 ? "–" : Commons.I18n.formatNumber(fan), alert: false })
     return list
   }
 
@@ -90,10 +93,18 @@ Panel {
     close()
   }
 
+  // The password window needs the keyboard, which the open panel holds.
+  function setFanMode(mode) {
+    if (mode === details.fan_mode || !bar) return
+    bar.run("dell-fan-mode " + mode)
+    close()
+  }
+
   function sample() {
     statFile.reload()
     memoryFile.reload()
     if (gpuPath !== "") gpuFile.reload()
+    if (fanPath !== "") fanFile.reload()
     if (opened && !detailsProcess.running) detailsProcess.running = true
   }
 
@@ -175,6 +186,23 @@ Panel {
       root.gpu = value
       root.gpuHistory = SystemLoad.push(root.gpuHistory, value, root.historyLength)
     }
+  }
+
+  FileView {
+    id: fanFile
+    path: root.fanPath
+    onLoaded: {
+      var speed = parseInt(text(), 10)
+      root.fan = isNaN(speed) ? -1 : speed
+    }
+  }
+
+  // The number of a sensor can change at a boot. dell_smm comes last, because
+  // each read of it interrupts the CPU for some milliseconds.
+  Process {
+    running: true
+    command: ["sh", "-c", "for file in /sys/class/hwmon/hwmon*/fan*_input; do [ -r \"$file\" ] || continue; last=$file; [ \"$(cat \"${file%/*}/name\")\" = dell_smm ] || break; done; echo \"$last\""]
+    stdout: StdioCollector { onStreamFinished: root.fanPath = text.trim() }
   }
 
   // The number of the GPU's card can change at a boot.
@@ -329,8 +357,7 @@ Panel {
             fontFamily: root.fontFamily
             facts: root.facts([
               root.fact("temperature", root.details.cpu_temp, 0.001, 0),
-              root.fact("gigahertz", root.details.cpu_mhz, 0.001, 1),
-              root.fact("fan", root.details.fan, 1, 0)
+              root.fact("gigahertz", root.details.cpu_mhz, 0.001, 1)
             ])
 
             HistoryChart {
@@ -471,6 +498,33 @@ Panel {
               width: parent.width
               value: root.disk ? 1 - root.disk.free / root.disk.total : 0
               fill: root.diskAlert ? root.urgent : root.foreground
+            }
+          }
+
+          PanelSeparator { foreground: root.foreground; visible: root.fanPath !== "" }
+
+          Section {
+            visible: root.fanPath !== ""
+            width: parent.width
+            icon: "fan"
+            title: strings.t("fan")
+            value: root.fan < 0 ? "–" : strings.t("rpm").arg(Commons.I18n.formatNumber(root.fan))
+            foreground: root.foreground
+            urgent: root.urgent
+            fontFamily: root.fontFamily
+
+            ButtonGroup {
+              visible: !!root.details.fan_mode
+              options: [
+                { value: "bios", label: strings.t("fanBios") },
+                { value: "curve", label: strings.t("fanCurve") },
+                { value: "full", label: strings.t("fanFull") }
+              ]
+              value: root.details.fan_mode || ""
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              fontSize: Style.font.bodySmall
+              onChanged: function(value) { root.setFanMode(value) }
             }
           }
 

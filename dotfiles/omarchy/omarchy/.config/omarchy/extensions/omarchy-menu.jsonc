@@ -39,6 +39,8 @@
   "setup.displays.msi.hdr": {"icon":"󰍹","label":"120 Hz HDR","checked":"[ \"$($HOME/.local/bin/display-mode status)\" = hdr ]","action":"$HOME/.local/bin/display-mode hdr"},
   "setup.displays.msi.165": {"icon":"󰍹","label":"165 Hz 8-bit","checked":"[ \"$($HOME/.local/bin/display-mode status)\" = 165 ]","action":"$HOME/.local/bin/display-mode 165"},
 
-  "trigger.hardware.fan-curve-on": {"icon":"󰈐","label":"Enable Fan Curve","when":"[[ -f /etc/systemd/system/dell-fan-curve.service ]] && ! systemctl -q is-active dell-fan-curve","action":"omarchy-shell -q omarchy.polkit expect 'systemctl enable --now dell-fan-curve' 'Turn on the custom fan curve'; pkexec systemctl enable --now dell-fan-curve && notify-send -t 3000 'Fan' 'Custom fan curve on'"},
-  "trigger.hardware.fan-curve-off": {"icon":"󰈐","label":"Disable Fan Curve","when":"[[ -f /etc/systemd/system/dell-fan-curve.service ]] && systemctl -q is-active dell-fan-curve","action":"omarchy-shell -q omarchy.polkit expect 'systemctl disable --now dell-fan-curve' 'Give fan control back to the BIOS'; pkexec systemctl disable --now dell-fan-curve && notify-send -t 3000 'Fan' 'Custom fan curve off'"},
+  "trigger.hardware.fan": {"icon":"󰈐","label":"Fan","when":"[[ -x /usr/local/bin/dell-fan-mode ]]","aliases":["fan"]},
+  "trigger.hardware.fan.bios": {"icon":"󰈐","label":"Automatic (BIOS)","checked":"[ \"$(dell-fan-mode status)\" = bios ]","action":"dell-fan-mode bios"},
+  "trigger.hardware.fan.curve": {"icon":"󰈐","label":"Custom Curve","checked":"[ \"$(dell-fan-mode status)\" = curve ]","action":"dell-fan-mode curve"},
+  "trigger.hardware.fan.full": {"icon":"󰈐","label":"Full Speed","checked":"[ \"$(dell-fan-mode status)\" = full ]","action":"dell-fan-mode full"},
 }

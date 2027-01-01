@@ -10,11 +10,10 @@ for monitor in /sys/class/hwmon/hwmon*; do
     coretemp | k10temp) show cpu_temp "$(read_file "$monitor/temp1_input")" ;;
     nvme) show disk_temp "$(read_file "$monitor/temp1_input")" ;;
   esac
-  for fan in "$monitor"/fan*_input; do
-    [ -r "$fan" ] && [ -z "$fan_speed" ] && fan_speed=$(read_file "$fan")
-  done
 done
-show fan "$fan_speed"
+
+# Only on the computer that has the fan curve from the dotfiles.
+command -v dell-fan-mode >/dev/null && show fan_mode "$(dell-fan-mode status)"
 
 for card in /sys/class/drm/card*/gt/gt0; do
   show gpu_mhz "$(read_file "$card/rps_act_freq_mhz")"
