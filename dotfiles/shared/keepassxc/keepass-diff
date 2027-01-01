@@ -21,7 +21,14 @@ from collections import Counter
 MAC_CLI = "/Applications/KeePassXC.app/Contents/MacOS/keepassxc-cli"
 CLI = shutil.which("keepassxc-cli") or MAC_CLI
 SHOWN_FIELDS = ["Title", "UserName", "URL"]
-SETTINGS = ["IconID", "CustomIconUUID", "ForegroundColor", "BackgroundColor", "OverrideURL", "AutoType", "CustomData"]
+SETTINGS = {
+    "IconID": "icon",
+    "CustomIconUUID": "custom icon",
+    "ForegroundColor": "color",
+    "BackgroundColor": "background color",
+    "OverrideURL": "browser command",
+    "AutoType": "auto-type",
+}
 
 
 class CliError(Exception):
@@ -34,6 +41,23 @@ def parse_time(text):
         return datetime.datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ")
     seconds = int.from_bytes(base64.b64decode(text), "little")
     return datetime.datetime(1, 1, 1) + datetime.timedelta(seconds=seconds)
+
+
+def content(element):
+    """The content of an XML element without the indentation, which depends on the group."""
+    if len(element):
+        return [(child.tag, content(child)) for child in element]
+    return (element.text or "").strip()
+
+
+def read_settings(element):
+    settings = {label: content(found) for name, label in SETTINGS.items() if (found := element.find(name)) is not None}
+    # By key, because KeePassXC writes these in a random order on each export
+    for item in element.iterfind("CustomData/Item"):
+        # Only KeePassXC itself uses this one, for the time of the last change to the others
+        if item.findtext("Key") != "_LAST_MODIFIED":
+            settings[f"extra data {item.findtext('Key')}"] = item.findtext("Value") or ""
+    return settings
 
 
 class Database:
@@ -71,7 +95,6 @@ class Database:
             fields = {s.findtext("Key"): s.findtext("Value") or "" for s in element.iterfind("String")}
             times = element.find("Times")
             expires = times.findtext("Expires") == "True"
-            settings = [element.find(name) for name in SETTINGS]
             self.entries[element.findtext("UUID")] = {
                 "group": path or "/",
                 "path": path + fields.get("Title", ""),
@@ -79,7 +102,7 @@ class Database:
                 "attachments": {b.findtext("Key") for b in element.iterfind("Binary")},
                 "tags": element.findtext("Tags") or "",
                 "expiry": times.findtext("ExpiryTime") if expires else "",
-                "settings": [ET.tostring(s).strip() for s in settings if s is not None],
+                "settings": read_settings(element),
                 "modified": parse_time(times.findtext("LastModificationTime")),
             }
         for child in group.iterfind("Group"):
@@ -108,6 +131,13 @@ def compare_attachments(old, new, a, b):
     return lines
 
 
+def compare_hidden(name, before, after):
+    """Say that a value differs, without the value."""
+    if not before or not after:
+        return f"{name}: only in {'OLD' if before else 'NEW'}"
+    return f"{name}: differs"
+
+
 def compare(old, new, a, b):
     lines = []
     if a["group"] != b["group"]:
@@ -118,14 +148,16 @@ def compare(old, new, a, b):
             continue
         if name in SHOWN_FIELDS:
             lines.append(f"{name}: {before or '(empty)'} -> {after or '(empty)'}")
-        elif not before or not after:
-            lines.append(f"{name}: only in {'OLD' if before else 'NEW'}")
         else:
-            lines.append(f"{name}: differs")
+            lines.append(compare_hidden(name, before, after))
     lines += compare_attachments(old, new, a, b)
-    for name in ["tags", "expiry", "settings"]:
+    for name in ["tags", "expiry"]:
         if a[name] != b[name]:
             lines.append(f"{name}: differs")
+    for name in sorted(a["settings"].keys() | b["settings"].keys()):
+        before, after = a["settings"].get(name, ""), b["settings"].get(name, "")
+        if before != after:
+            lines.append(compare_hidden(name, before, after))
     return lines
 
 
