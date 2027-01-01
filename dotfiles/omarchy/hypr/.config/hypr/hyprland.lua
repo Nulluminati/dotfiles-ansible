@@ -33,4 +33,4 @@ require("default.hypr.toggles")
 
 -- Keep these apps opaque, even with glassy window transparency.
 -- Must stay below the toggles above, which make every window see-through.
-o.window("(firefox|google-chrome|org\\.keepassxc\\.KeePassXC|signal|orca-slicer)", { opaque = true })
+o.window("(firefox|google-chrome|org\\.keepassxc\\.KeePassXC|orca-slicer)", { opaque = true })

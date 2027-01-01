@@ -19,7 +19,6 @@ omarchy_packages:
   - npm # Builds the Hunk plugin for Herdr
   - pre-commit
   - python-gpgme # Lets Dropbox check the signature of its updates
-  - signal-desktop
   - sops
   - yazi
 
