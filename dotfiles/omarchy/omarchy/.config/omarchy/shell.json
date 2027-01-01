@@ -1,6 +1,6 @@
 {
   "bar": {
-    "background": "glassy",
+    "background": "opaque",
     "layout": {
       "center": [
         {
@@ -13,29 +13,29 @@
       "centerBegin": [
         {
           "id": "omarchy.indicators"
-        }
-      ],
-      "centerEnd": [
+        },
         {
-          "id": "omarchy.elsewhen",
           "cities": [
             {
               "name": "Vancouver",
               "zone": "America/Vancouver"
             },
             {
-              "name": "Reno",
-              "zone": "America/Los_Angeles",
               "lat": 39.52963,
               "lon": -119.8138,
-              "region": "Nevada, US"
+              "name": "Reno",
+              "region": "Nevada, US",
+              "zone": "America/Los_Angeles"
             },
             {
               "name": "London",
               "zone": "Europe/London"
             }
-          ]
-        },
+          ],
+          "id": "omarchy.elsewhen"
+        }
+      ],
+      "centerEnd": [
         {
           "id": "omarchy.weather"
         },
