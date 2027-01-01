@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+# What needs no password. Everything else that runs as signal-agent asks each time.
+Cmnd_Alias SIGNAL_CHAT = {{ signal_chat }} chats, \
+    {{ signal_chat }} read, \
+    {{ signal_chat }} read *, \
+    {{ signal_chat }} send *, \
+    {{ signal_chat }} sync, \
+    {{ signal_chat }} disallow *, \
+    {{ signal_chat }} level * ask
+Defaults!{{ signal_chat }} timestamp_timeout=0
+{{ ansible_facts.user_id }} ALL=(signal-agent) NOPASSWD: SIGNAL_CHAT

@@ -43,7 +43,7 @@ AI tooling
 - Claude Code
 - Codex
 - Pi
-- `signal-chat` (Omarchy), which lets Claude Code read and send Signal messages in the chats on a list. Each chat sends without asking, or asks you first. Set it up with `signal-chat link`, then `signal-chat allow`
+- `signal-chat` (Omarchy), which lets agents read and send Signal messages in the chats on a list. Each chat sends without asking, or asks for your password. The keys belong to a separate Linux account that agents cannot open. Set it up with `signal-chat link`, then `signal-chat allow`
 - Herdr, plus the plugins from [herdr-extensions](https://github.com/nulluminati/herdr-extensions)
 - Hunk
 - llm

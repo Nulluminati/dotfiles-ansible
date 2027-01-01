@@ -1,0 +1,116 @@
+---
+# The account signal-agent owns the Signal keys, the list of chats and the saved
+# messages, so that no agent can open them. Agents run as you, and reach Signal
+# only through the program below. Everything here belongs to root, because a
+# program that an agent can edit would not protect anything.
+- name: Create the account for Signal
+  become: true
+  ansible.builtin.user:
+    name: signal-agent
+    system: true
+    home: /var/lib/signal-agent
+    shell: /usr/bin/nologin
+  tags:
+    - signal
+
+- name: Close the home folder of the account
+  become: true
+  ansible.builtin.file:
+    path: /var/lib/signal-agent
+    state: directory
+    owner: signal-agent
+    group: signal-agent
+    mode: "0700"
+  tags:
+    - signal
+
+- name: Create the program folder
+  become: true
+  ansible.builtin.file:
+    path: "{{ signal_chat | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  tags:
+    - signal
+
+- name: Install signal-chat
+  become: true
+  ansible.builtin.copy:
+    src: signal-chat
+    dest: "{{ signal_chat }}"
+    owner: root
+    group: root
+    mode: "0755"
+  tags:
+    - signal
+
+- name: Set what needs a password in signal-chat
+  become: true
+  ansible.builtin.template:
+    src: signal-chat.sudoers.j2
+    dest: /etc/sudoers.d/signal-chat
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/bin/visudo -cf %s
+  tags:
+    - signal
+
+# signal-cli has no pacman package, and mise would install it where agents can
+# change it
+- name: Check the signal-cli version
+  ansible.builtin.command: "{{ signal_chat | dirname }}/signal-cli --version"
+  register: signal_cli_version
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  tags:
+    - signal
+    - update
+
+- name: Find the latest signal-cli
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/AsamK/signal-cli/releases/latest
+  register: signal_cli_release
+  check_mode: false
+  when: signal_cli_version.rc != 0 or 'update' in ansible_run_tags
+  tags:
+    - signal
+    - update
+
+- name: Install signal-cli
+  when:
+    - signal_cli_release.json is defined
+    - signal_cli_version.stdout | default('') != 'signal-cli ' ~ signal_cli_release.json.tag_name[1:]
+  vars:
+    signal_cli_asset: "{{ signal_cli_release.json.assets | selectattr('name', 'match', '^signal-cli-[0-9.]+-Linux-native[.]tar[.]gz$') | first }}"
+    signal_cli_archive: "{{ signal_chat | dirname }}/signal-cli.tar.gz"
+  become: true
+  tags:
+    - signal
+    - update
+  block:
+    - name: Download signal-cli
+      ansible.builtin.get_url:
+        url: "{{ signal_cli_asset.browser_download_url }}"
+        dest: "{{ signal_cli_archive }}"
+        checksum: "{{ signal_cli_asset.digest }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Unpack signal-cli
+      ansible.builtin.unarchive:
+        src: "{{ signal_cli_archive }}"
+        dest: "{{ signal_chat | dirname }}"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Remove the signal-cli archive
+      ansible.builtin.file:
+        path: "{{ signal_cli_archive }}"
+        state: absent

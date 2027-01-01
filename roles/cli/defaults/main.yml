@@ -183,3 +183,6 @@ mac_terminal_bundle_id: com.mitchellh.ghostty
 mac_terminal_utis:
   - public.unix-executable
   - com.apple.terminal.shell-script
+
+# The program that runs as the account signal-agent. See tasks/signal.yml
+signal_chat: /usr/local/lib/signal-chat/signal-chat

@@ -1,5 +1,0 @@
-# Signal has no official command line tool. signal-chat runs this one.
-# Keep it current: a release older than two months can stop working.
-[tools."github:AsamK/signal-cli"]
-version = "latest"
-asset_pattern = "signal-cli-*-Linux-native.tar.gz"

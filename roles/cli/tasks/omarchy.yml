@@ -126,24 +126,9 @@
 - name: Setup Fish Shell
   ansible.builtin.import_tasks: fish.yml
 
-# signal-cli has no pacman package. mise gets the release from GitHub, as set in
-# the signal dotfiles package. `mise install` does not replace an older version.
-- name: Install signal-cli
-  ansible.builtin.command: mise install github:AsamK/signal-cli
-  args:
-    chdir: "{{ ansible_facts.env.HOME }}"
-  register: signal_cli_install
-  changed_when: "'already installed' not in signal_cli_install.stderr and 'all tools are installed' not in signal_cli_install.stderr"
-  tags:
-    - signal
-
-- name: Update signal-cli
-  ansible.builtin.command: mise upgrade github:AsamK/signal-cli
-  args:
-    chdir: "{{ ansible_facts.env.HOME }}"
-  when: "'update' in ansible_run_tags"
-  tags:
-    - update
+# Signal for the agents, through an account of its own
+- name: Setup signal-chat
+  ansible.builtin.import_tasks: signal.yml
 
 # GitHub CLI extensions. gh installs them only after `gh auth login`.
 - name: Check the GitHub CLI login
