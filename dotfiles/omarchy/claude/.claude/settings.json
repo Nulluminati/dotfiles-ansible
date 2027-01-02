@@ -152,6 +152,7 @@
     "cloudflare@anthropic-plugin-directory": true
   },
   "extraKnownMarketplaces": {},
+  "clawdFileProgressEnabled": false,
   "effortLevel": "high",
   "modelSettings": {
     "gpt-5.6-sol": {
@@ -170,6 +171,11 @@
       "options": {
         "instructionFiles": "claude-md-or-agents-md"
       }
+    },
+    "cc-plugin-easel@builtin": {
+      "options": {
+        "autoCharts": true
+      }
     }
   },
   "tui": "fullscreen",
@@ -180,9 +186,12 @@
   "timeFormat": "auto",
   "theme": "dark-ansi",
   "editorMode": "normal",
+  "preferredNotifChannel": "auto",
   "autoCompactEnabled": true,
   "autoContinueAtUsageLimit": false,
   "teammateMode": "tmux",
+  "remoteControlAtStartup": true,
+  "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true
 }
