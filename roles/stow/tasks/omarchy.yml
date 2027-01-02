@@ -52,10 +52,21 @@
     - stow
     - dotfiles
 
+# The service below makes this folder only once per login, so make it here too, in
+# case it was deleted. Mode and path match the rule in the agents package.
+- name: Make the temp folder of the agents
+  ansible.builtin.file:
+    path: "{{ ansible_facts.env.HOME }}/.cache/agent-tmp"
+    state: directory
+    mode: "0700"
+  tags:
+    - stow
+    - dotfiles
+
 # The first two units are in the agent-balances and signal packages, linked above.
 # The last two are part of systemd, and follow the rules in ~/.config/user-tmpfiles.d
-# from the agents and gurk packages. The service makes the temp folder of the agents,
-# now and at each login. The timer deletes the old files of the agents and gurk.
+# from the agents and gurk packages. The service makes the temp folder of the agents
+# at each login. The timer deletes the old files of the agents and gurk.
 - name: Enable the units for the Agents panel, Signal messages, and the agent and gurk files
   ansible.builtin.systemd_service:
     scope: user
