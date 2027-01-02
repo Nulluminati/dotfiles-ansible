@@ -66,6 +66,15 @@ The playbook never handles API keys. They live in KeePassXC, in a group named `A
 - The fish commands and `agent-balances` (the Omarchy Agents panel) call `api-key` directly, Pi calls it from `~/.pi/agent/auth.json`, and llm uses the plugin in `roles/llm/files/llm-keyring`
 - Older clones may still have a `secrets.yml`. Nothing reads it; never commit it
 
+## Agent temp files
+
+On Omarchy `/tmp` is in memory, so Claude Code, pi and Codex put their temp files in `~/.cache/agent-tmp` on disk. Other programs still use `/tmp`. macOS needs none of this.
+
+- Three files under `dotfiles/omarchy/` set the folder: `claude/.claude/settings.json`, `codex/.codex/config.toml` and `pi/.pi/agent/temp-dir.json` (read by the `temp-dir` extension in the pi-extensions repo). Change all three together with the rule below
+- `agents/.config/user-tmpfiles.d/agent-tmp.conf` makes the folder at login and deletes files with no change for 7 days
+- Keep the path short. `/home/natekift/.cache/agent-tmp/claude-1000` has 43 bytes; above 44, child processes of Claude Code can go back to `/tmp`
+- The Codex `config.toml` is a separate file for each platform, because the path differs. macOS uses `dotfiles/shared/codex/config.toml`. Make a change for both platforms in both files
+
 ## Secret scanning
 
 Gitleaks scans every push and pull request in CI (`.github/workflows/ci.yml`), using `.gitleaks.toml`. Run `pre-commit install` once per clone to scan staged changes before each commit. The `cli` role installs `gitleaks` and `pre-commit`.

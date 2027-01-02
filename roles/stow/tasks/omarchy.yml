@@ -53,9 +53,10 @@
     - dotfiles
 
 # The first two units are in the agent-balances and signal packages, linked above.
-# The last one is part of systemd, and deletes the old files of gurk as the gurk
-# package sets in ~/.config/user-tmpfiles.d.
-- name: Enable the timers for the Agents panel, Signal messages and old gurk files
+# The last two are part of systemd, and follow the rules in ~/.config/user-tmpfiles.d
+# from the agents and gurk packages. The service makes the temp folder of the agents,
+# now and at each login. The timer deletes the old files of the agents and gurk.
+- name: Enable the units for the Agents panel, Signal messages, and the agent and gurk files
   ansible.builtin.systemd_service:
     scope: user
     name: "{{ item }}"
@@ -65,6 +66,7 @@
   loop:
     - agent-balances.timer
     - signal-chat.timer
+    - systemd-tmpfiles-setup.service
     - systemd-tmpfiles-clean.timer
   tags:
     - stow
